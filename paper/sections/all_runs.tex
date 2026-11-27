@@ -33,7 +33,7 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     ViT-B/640, 4$\times$ & 640 px, 4$\times$ & .888 / .887 & .888 & .666 / .675 & .671 & adopted by a small margin (+.001 / +.003) \\
     ViT-L/512, 4$\times$ & ViT-L/16, 512 px, 4$\times$ & .892 / .896 & .894 & .688 / .695 & .691 & adopted (+.008 / +.024) \\
     ViT-H/518, 4$\times$ & ViT-H/14, 518 px, 4$\times$ & .899 / .896 & .898 & .702 / .698 & .700 & adopted ($+$.011 / $+$.032), best direct regression \\
-    ViT-L/512, 8$\times$ & 8$\times$ & -- / -- & -- & -- / -- & -- & \pending{seed a running; seed b dropped at epoch 18} \\
+    ViT-L/512, 8$\times$ & 8$\times$, seed a only & .896 / -- & -- & .700 / -- & -- & seed a $+$.011 / $+$.023 over \texttt{tlwocc} 8$\times$ seed a; seed b dropped at epoch 18 \\
     ViT-B/640, 8$\times$ & 8$\times$ & -- / -- & -- & -- / -- & -- & stopped at epoch 16 / 17 of 150 (no result) \\
     ViT-H/518, 8$\times$ & 8$\times$, seed a only & -- / -- & -- & -- / -- & -- & stopped at epoch 34 of 150 (no result) \\
     ViT-B/512, 8$\times$ & 8$\times$ & -- / -- & -- & -- / -- & -- & \pending{not launched} \\
@@ -260,24 +260,95 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     Run & Change from \texttt{densex5} & Val. a / b & Val. mean & Test a / b & Test mean & Outcome \\
     \midrule
     \texttt{densex10} & XYZ loss weight 10 & .912 / .910 & .911 & .715 / .715 & .715 & not adopted (weight 5 stays) \\
-    \texttt{densex5m05} & mask loss weight 0.5 & -- / -- & -- & -- / -- & -- & \pending{running} \\
-    \texttt{densex5m20} & mask loss weight 2 & -- / -- & -- & -- / -- & -- & \pending{running} \\
-    \texttt{densex5m50} & mask loss weight 5 & -- / -- & -- & -- / -- & -- & \pending{running} \\
-    \texttt{densex5r05} & rotation loss weight 0.5 & -- / -- & -- & -- / -- & -- & \pending{running} \\
-    \texttt{densex5r20} & rotation loss weight 2 & -- / -- & -- & -- / -- & -- & \pending{running} \\
-    \texttt{densex5j15} & box jitter 15\,\% & -- / -- & -- & -- / -- & -- & \pending{running} \\
+    \texttt{densex5m05} & mask loss weight 0.5 & .909 / .909 & .909 & .715 / .712 & .714 & not adopted ($-$.003 / $-$.003) \\
+    \texttt{densex5m20} & mask loss weight 2 & .911 / .915 & .913 & .717 / .714 & .716 & not adopted (validation $+$.001, test $-$.001) \\
+    \texttt{densex5m50} & mask loss weight 5 & .912 / .912 & .912 & .718 / .715 & .717 & not adopted (tie) \\
+    \texttt{densex5r05} & rotation loss weight 0.5 & .911 / .913 & .912 & .714 / .715 & .715 & not adopted (validation tied, test $-$.002) \\
+    \texttt{densex5r20} & rotation loss weight 2 & .906 / .908 & .907 & .706 / .708 & .707 & not adopted ($-$.005 / $-$.009, both seeds) \\
+    \texttt{densex5j15} & box jitter 15\,\% & .908 / .910 & .909 & .715 / .716 & .716 & not adopted ($-$.003 / $-$.001) \\
     \texttt{densex5op8} & occlusion rectangles with p = 0.8 & .911 / .910 & .911 & .711 / .715 & .713 & not adopted \\
     \texttt{densex5obig} & up to 6 occlusion rectangles of up to 40\,\% & .912 / .909 & .910 & .719 / .715 & .717 & not adopted (validation $-$.002, test tied) \\
     \texttt{densex5ocut} & also pasted pixels of another object (p = 0.5) & .913 / .911 & .912 & .714 / .713 & .713 & not adopted \\
     \texttt{densex5real} & PBR + real LM images (PBR + real category) & .987 / .986 & .986 & .755 / .751 & .753 & adopted for PBR + real ($+$.072 test) \\
     \texttt{densex5ochide} & occluded pixels removed from the mask and XYZ targets & .913 / .911 & .912 & .712 / .716 & .714 & not adopted \\
     \texttt{densex5ocmask} & occluded pixels removed from the mask target only & .908 / .913 & .910 & .710 / .717 & .714 & not adopted \\
-    \texttt{densex5nosymrot} & rotation loss without the minimum over symmetries & -- / -- & -- & -- / -- & -- & \pending{running} \\
+    \texttt{densex5nosymrot} & rotation loss without the minimum over symmetries & .912 / .910 & .911 & .719 / .717 & .718 & not adopted for PnP (validation $-$.001, test $+$.002); the other PnP modes then match PnP (\cref{tab:cat_dense_modes}) \\
     \texttt{densex5both} & per-object heads and object token & -- / -- & -- & -- / -- & -- & \pending{running} \\
     \bottomrule
   \end{tabular}
   \caption{\textbf{Settings of the multi-head network on LM-O} (PnP, ViT-B/384, 2$\times$ budget, two seeds; reference \texttt{densex5} PnP .912 / .717; \texttt{densex5real} is compared with the real-image direct-regression model on the test set).}
   \label{tab:cat_dense_settings}
+\end{table*}
+
+\begin{table*}[t]
+  \centering
+  \small
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    Run & Pose mode & Val. a / b & Val. mean & Test a / b & Test mean \\
+    \midrule
+    \texttt{densex10} & direct regression & .891 / .887 & .889 & .685 / .690 & .687 \\
+    \texttt{densex10} & PnP from the regressed pose & .885 / .886 & .885 & .688 / .715 & .701 \\
+    \texttt{densex10} & regressed rotation + PnP translation & .841 / .837 & .839 & .647 / .710 & .679 \\
+    \midrule
+    \texttt{densex5m05} & direct regression & .890 / .888 & .889 & .687 / .688 & .687 \\
+    \texttt{densex5m05} & PnP from the regressed pose & .882 / .886 & .884 & .698 / .683 & .691 \\
+    \texttt{densex5m05} & regressed rotation + PnP translation & .843 / .845 & .844 & .657 / .657 & .657 \\
+    \midrule
+    \texttt{densex5m20} & direct regression & .891 / .894 & .893 & .693 / .688 & .691 \\
+    \texttt{densex5m20} & PnP from the regressed pose & .890 / .890 & .890 & .687 / .669 & .678 \\
+    \texttt{densex5m20} & regressed rotation + PnP translation & .852 / .844 & .848 & .670 / .628 & .649 \\
+    \midrule
+    \texttt{densex5m50} & direct regression & .891 / .888 & .890 & .691 / .687 & .689 \\
+    \texttt{densex5m50} & PnP from the regressed pose & .889 / .883 & .886 & .670 / .711 & .691 \\
+    \texttt{densex5m50} & regressed rotation + PnP translation & .847 / .837 & .842 & .621 / .704 & .663 \\
+    \midrule
+    \texttt{densex5r05} & direct regression & .890 / .890 & .890 & .686 / .687 & .686 \\
+    \texttt{densex5r05} & PnP from the regressed pose & .878 / .888 & .883 & .668 / .706 & .687 \\
+    \texttt{densex5r05} & regressed rotation + PnP translation & .838 / .846 & .842 & .619 / .696 & .657 \\
+    \midrule
+    \texttt{densex5r20} & direct regression & .889 / .886 & .887 & .685 / .684 & .685 \\
+    \texttt{densex5r20} & PnP from the regressed pose & .881 / .875 & .878 & .680 / .687 & .683 \\
+    \texttt{densex5r20} & regressed rotation + PnP translation & .842 / .836 & .839 & .659 / .655 & .657 \\
+    \midrule
+    \texttt{densex5j15} & direct regression & .888 / .890 & .889 & .685 / .686 & .686 \\
+    \texttt{densex5j15} & PnP from the regressed pose & .883 / .886 & .885 & .669 / .674 & .671 \\
+    \texttt{densex5j15} & regressed rotation + PnP translation & .839 / .845 & .842 & .618 / .629 & .623 \\
+    \midrule
+    \texttt{densex5op8} & direct regression & .887 / .888 & .888 & .685 / .687 & .686 \\
+    \texttt{densex5op8} & PnP from the regressed pose & .890 / .877 & .883 & .684 / .715 & .700 \\
+    \texttt{densex5op8} & regressed rotation + PnP translation & .848 / .829 & .838 & .664 / .709 & .686 \\
+    \midrule
+    \texttt{densex5obig} & direct regression & .891 / .891 & .891 & .690 / .688 & .689 \\
+    \texttt{densex5obig} & PnP from the regressed pose & .886 / .880 & .883 & .673 / .703 & .688 \\
+    \texttt{densex5obig} & regressed rotation + PnP translation & .850 / .827 & .838 & .622 / .676 & .649 \\
+    \midrule
+    \texttt{densex5ocut} & direct regression & .889 / .893 & .891 & .695 / .688 & .691 \\
+    \texttt{densex5ocut} & PnP from the regressed pose & .885 / .888 & .887 & .670 / .675 & .673 \\
+    \texttt{densex5ocut} & regressed rotation + PnP translation & .843 / .854 & .849 & .621 / .629 & .625 \\
+    \midrule
+    \texttt{densex5real} & direct regression & .982 / .981 & .981 & .702 / .703 & .703 \\
+    \texttt{densex5real} & PnP from the regressed pose & .947 / .956 & .952 & .690 / .708 & .699 \\
+    \texttt{densex5real} & regressed rotation + PnP translation & .908 / .910 & .909 & .647 / .689 & .668 \\
+    \midrule
+    \texttt{densex5ochide} & direct regression & .887 / .890 & .889 & .686 / .690 & .688 \\
+    \texttt{densex5ochide} & PnP from the regressed pose & .874 / .890 & .882 & .672 / .681 & .677 \\
+    \texttt{densex5ochide} & regressed rotation + PnP translation & .816 / .852 & .834 & .631 / .645 & .638 \\
+    \midrule
+    \texttt{densex5ocmask} & direct regression & .890 / .892 & .891 & .684 / .690 & .687 \\
+    \texttt{densex5ocmask} & PnP from the regressed pose & .878 / .889 & .883 & .666 / .683 & .675 \\
+    \texttt{densex5ocmask} & regressed rotation + PnP translation & .836 / .853 & .845 & .617 / .636 & .626 \\
+    \midrule
+    \texttt{densex5nosymrot} & direct regression & .891 / .892 & .891 & .690 / .694 & .692 \\
+    \texttt{densex5nosymrot} & PnP from the regressed pose & .913 / .910 & .911 & .720 / .718 & .719 \\
+    \texttt{densex5nosymrot} & regressed rotation + PnP translation & .912 / .910 & .911 & .717 / .715 & .716 \\
+    \bottomrule
+  \end{tabular}
+  \caption{\textbf{The other three pose modes of the settings runs on LM-O} (ViT-B/384, 2$\times$ budget, two
+  seeds; PnP on mask + XYZ is in \cref{tab:cat_dense_settings}, the reference \texttt{densex5} in
+  \cref{tab:cat_dense}). With the symmetric rotation loss and without symmetric coordinate targets, the test
+  score of the two modes that start from the regressed pose depends strongly on the seed (eggbox, glue).}
+  \label{tab:cat_dense_modes}
 \end{table*}
 
 \subsection{Why the Non-Adopted Approaches Are Worse}

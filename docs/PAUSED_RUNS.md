@@ -26,6 +26,8 @@ check the "Resumed from" line in its log against "Epochs saved".
 
 Code at launch: commit `5973ef0`.
 
+All 12 resumed runs finished on 2026-11-27 and their jobs are stopped (results: `TASKS.md` §9).
+
 ## How to resume
 
 From the project root. `scripts/resume_run.sh` copies the stopped job's variant folder into the new

@@ -32,6 +32,7 @@ BASE = {
     "bop_real_fraction": None,
     "vit_model": "vit_b_16_384",
     "dense_symmetric_xyz": False,
+    "symmetric_rotation_loss": True,
 }
 CHANGES = {
     "dense": {"xyz_loss_weight": 1.0},
@@ -55,6 +56,7 @@ CHANGES = {
     "densex5real": {"bop_train_split": "train_mix", "bop_real_fraction": 0.25},
     "densex5ochide": {"bop_occlusion_targets": "hide"},
     "densex5ocmask": {"bop_occlusion_targets": "hide_mask"},
+    "densex5nosymrot": {"symmetric_rotation_loss": False},
 }
 
 

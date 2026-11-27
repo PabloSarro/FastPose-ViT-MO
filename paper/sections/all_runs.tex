@@ -266,6 +266,7 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \texttt{densex5real} & PBR + real LM images (PBR + real category) & .987 / .986 & .986 & .755 / .751 & .753 & adopted for PBR + real ($+$.072 test) \\
     \texttt{densex5ochide} & occluded pixels removed from the mask and XYZ targets & .913 / .911 & .912 & .712 / .716 & .714 & not adopted \\
     \texttt{densex5ocmask} & occluded pixels removed from the mask target only & .908 / .913 & .910 & .710 / .717 & .714 & not adopted \\
+    \texttt{densex5nosymrot} & rotation loss without the minimum over symmetries & -- / -- & -- & -- / -- & -- & \pending{running} \\
     \bottomrule
   \end{tabular}
   \caption{\textbf{Settings of the multi-head network on LM-O} (PnP, ViT-B/384, 2$\times$ budget, two seeds; reference \texttt{densex5} PnP .912 / .717; \texttt{densex5real} is compared with the real-image direct-regression model on the test set).}

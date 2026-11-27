@@ -30,6 +30,8 @@
 #                category; baseline lmo-m17-real2x{,2}; its real validation is biased
 #   densex5ochide  the dense targets follow the occlusion rectangles: removed from mask and XYZ
 #   densex5ocmask  removed from the mask only (XYZ still supervised under the rectangles)
+#   densex5nosymrot  rotation loss without the minimum over object symmetries (2026-11-27: on the
+#               direct-regression M4/M5 runs the symmetric loss scored lower on validation)
 # Baseline for the DR head: tlwocc / tlwocc2 (same SPE); for the pose modes: DR of the same run.
 # Compare per pose mode with `scripts/val_score.py` on eval_val_<mode>, eval_valn_<mode>.
 set -euo pipefail
@@ -43,7 +45,7 @@ MODES=${MODES:-"dr pnp pnp_init dr_rot_pnp_t"}
 (( $# == 1 )) || { echo "usage: $0 VARIANT[2]"; exit 5; }
 VARIANTS=" dense densex5 densexl densesym densesymx5 densesymx5l densesymx5h densex5l densex10 densex5m05
 densex5m20 densex5m50 densex5r05 densex5r20 densex5j15 densex5op8 densex5obig densex5ocut
-densex5real densex5ochide densex5ocmask "
+densex5real densex5ochide densex5ocmask densex5nosymrot "
 VARIANTS=" $(echo $VARIANTS) "
 v=$1 base=$1 seed=0
 if [[ $VARIANTS != *" $v "* && $v == *2 ]]; then
@@ -73,6 +75,7 @@ case $base in
     densex5real) XYZ_W=5; extra=(--bop_train_split train_mix --bop_real_fraction 0.25) ;;
     densex5ochide) XYZ_W=5; extra=(--bop_occlusion_targets hide) ;;
     densex5ocmask) XYZ_W=5; extra=(--bop_occlusion_targets hide_mask) ;;
+    densex5nosymrot) XYZ_W=5; extra=(--no-symmetric_rotation_loss) ;;
     *) echo "unknown variant $v"; exit 5 ;;
 esac
 out=$RUN_DIR/$v

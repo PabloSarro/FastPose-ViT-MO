@@ -4,24 +4,25 @@ Stopped by us to free GPUs for higher-priority runs, to be resumed later. Nothin
 checkpoint (`last.pt`, written at the end of every epoch) is in the run folder
 `$NAS_HOME/outputs/FastPose-ViT/runs/<stopped job>/<variant>/`.
 
-## Paused 2026-11-25 18:14 UTC (user: low-priority settings)
+## Paused 2026-11-25 18:14 UTC (user: low-priority settings), all resumed 2026-11-27 00:11 UTC
 
-All are LM-O, 150 epochs. Time left = if it runs without interruption.
+All are LM-O, 150 epochs. Time left = if it runs without interruption (as of the pause). Once a resumed job starts,
+check the "Resumed from" line in its log against "Epochs saved".
 
 | Variant | Change | Seed | Stopped job | Epochs saved | Time left | GPUs | Resumed as |
 |---|---|---|---|---|---|---|---|
-| `densex5m05` | mask weight 0.5 (`densex5`, 2×) | a | `lmo-m18-densex5m05-001` | 13 | 11.7 h | 1 | |
-| `densex5m052` | mask weight 0.5 | b | `lmo-m18-densex5m052-001` | 8 | 11.9 h | 1 | |
-| `densex5m20` | mask weight 2 | a | `lmo-m18-densex5m20-001` | 6 | 12.3 h | 1 | |
-| `densex5m202` | mask weight 2 | b | `lmo-m18-densex5m202-001` | 2 | 12.6 h | 1 | |
-| `densex5m50` | mask weight 5 | a | `lmo-m18-densex5m50-001` | none | 12.8 h | 1 | |
-| `densex5m502` | mask weight 5 | b | `lmo-m18-densex5m502-001` | none | 12.8 h | 1 | |
-| `densex5r05` | rotation weight 0.5 | a | `lmo-m18-densex5r05-001` | none | 12.8 h | 1 | |
-| `densex5r052` | rotation weight 0.5 | b | `lmo-m18-densex5r052-001` | none | 12.8 h | 1 | |
-| `densex5r20` | rotation weight 2 | a | `lmo-m18-densex5r20-001` | none | 12.8 h | 1 | |
-| `densex5r202` | rotation weight 2 | b | `lmo-m18-densex5r202-001` | none | 12.8 h | 1 | |
-| `densex5j15` | box jitter 15 % | a | `lmo-m18-densex5j15-001` | none | 12.8 h | 1 | |
-| `densex5j152` | box jitter 15 % | b | `lmo-m18-densex5j152-001` | none | 12.8 h | 1 | |
+| `densex5m05` | mask weight 0.5 (`densex5`, 2×) | a | `lmo-m18-densex5m05-001` | 13 | 11.7 h | 1 | `lmo-m18-densex5m05-002` |
+| `densex5m052` | mask weight 0.5 | b | `lmo-m18-densex5m052-001` | 8 | 11.9 h | 1 | `lmo-m18-densex5m052-002` |
+| `densex5m20` | mask weight 2 | a | `lmo-m18-densex5m20-001` | 6 | 12.3 h | 1 | `lmo-m18-densex5m20-002` |
+| `densex5m202` | mask weight 2 | b | `lmo-m18-densex5m202-001` | 2 | 12.6 h | 1 | `lmo-m18-densex5m202-002` |
+| `densex5m50` | mask weight 5 | a | `lmo-m18-densex5m50-001` | none | 12.8 h | 1 | `lmo-m18-densex5m50-002` |
+| `densex5m502` | mask weight 5 | b | `lmo-m18-densex5m502-001` | none | 12.8 h | 1 | `lmo-m18-densex5m502-002` |
+| `densex5r05` | rotation weight 0.5 | a | `lmo-m18-densex5r05-001` | none | 12.8 h | 1 | `lmo-m18-densex5r05-002` |
+| `densex5r052` | rotation weight 0.5 | b | `lmo-m18-densex5r052-001` | none | 12.8 h | 1 | `lmo-m18-densex5r052-002` |
+| `densex5r20` | rotation weight 2 | a | `lmo-m18-densex5r20-001` | none | 12.8 h | 1 | `lmo-m18-densex5r20-002` |
+| `densex5r202` | rotation weight 2 | b | `lmo-m18-densex5r202-001` | none | 12.8 h | 1 | `lmo-m18-densex5r202-002` |
+| `densex5j15` | box jitter 15 % | a | `lmo-m18-densex5j15-001` | none | 12.8 h | 1 | `lmo-m18-densex5j15-002` |
+| `densex5j152` | box jitter 15 % | b | `lmo-m18-densex5j152-001` | none | 12.8 h | 1 | `lmo-m18-densex5j152-002` |
 
 Code at launch: commit `5973ef0`.
 

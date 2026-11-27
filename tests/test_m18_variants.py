@@ -40,6 +40,7 @@ CHANGES = {
     "densesym": {"xyz_loss_weight": 1.0, "dense_symmetric_xyz": True},
     "densesymx5": {"dense_symmetric_xyz": True},
     "densesymx5l": {"dense_symmetric_xyz": True, "vit_model": "vit_l_16_512"},
+    "densesymx5h": {"dense_symmetric_xyz": True, "vit_model": "vit_h_14_518"},
     "densex5l": {"vit_model": "vit_l_16_512"},
     "densex10": {"xyz_loss_weight": 10.0},
     "densex5m05": {"mask_loss_weight": 0.5},

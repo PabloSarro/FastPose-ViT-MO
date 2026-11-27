@@ -16,6 +16,8 @@
 #   densesymx5  symmetric XYZ targets and XYZ L1 weight 5 (both adopted 2026-11-21)
 #   densesymx5l densesymx5 with ViT-L/16 at 512 px (2 GPUs: GPUS=2 CPUS=16 MEMORY=96Gi; SPE as wanted, e.g. 4x)
 #   densex5l    densex5 (no symmetric XYZ targets) with ViT-L/16 at 512 px (2 GPUs, as densesymx5l; 2026-11-24)
+#   densesymx5h densesymx5 with ViT-H/14 at 518 px (4 GPUs: GPUS=4 CPUS=44 MEMORY=192Gi, NUM_WORKERS=11;
+#               2026-11-27)
 # M18.7 (2026-11-25), each one change from densex5:
 #   densex10     XYZ L1 weight 10
 #   densex5m05 / densex5m20 / densex5m50   mask BCE weight 0.5 / 2 / 5
@@ -39,7 +41,7 @@ DET=$(ls "$NAS_HOME"/datasets/bop_detections/default_task1/bop23_default_detecti
 MODES=${MODES:-"dr pnp pnp_init dr_rot_pnp_t"}
 
 (( $# == 1 )) || { echo "usage: $0 VARIANT[2]"; exit 5; }
-VARIANTS=" dense densex5 densexl densesym densesymx5 densesymx5l densex5l densex10 densex5m05
+VARIANTS=" dense densex5 densexl densesym densesymx5 densesymx5l densesymx5h densex5l densex10 densex5m05
 densex5m20 densex5m50 densex5r05 densex5r20 densex5j15 densex5op8 densex5obig densex5ocut
 densex5real densex5ochide densex5ocmask "
 VARIANTS=" $(echo $VARIANTS) "
@@ -56,6 +58,7 @@ case $base in
     densesym) extra=(--dense_symmetric_xyz) ;;
     densesymx5) XYZ_W=5; extra=(--dense_symmetric_xyz) ;;
     densesymx5l) XYZ_W=5; VIT=vit_l_16_512; extra=(--dense_symmetric_xyz) ;;
+    densesymx5h) XYZ_W=5; VIT=vit_h_14_518; extra=(--dense_symmetric_xyz) ;;
     densex5l) XYZ_W=5; VIT=vit_l_16_512 ;;
     densex10) XYZ_W=10 ;;
     densex5m05) XYZ_W=5 MASK_W=0.5 ;;

@@ -86,9 +86,9 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     Run & Change & Val. a / b & Val. mean & Test a / b & Test mean & Outcome \\
     \midrule
     per-object heads & 2$\times$, ADD@0.1d val. 0.655 / 0.664 & -- / -- & -- & .650 / .650 & .650 & not adopted \\
-    object token & 2$\times$ & -- / -- & -- & .659 / .651 & .655 & adopted (M4) \\
-    heads + token & 2$\times$ & -- / -- & -- & .660 / .661 & .661 & not adopted \\
-    symmetric loss & 2$\times$ & -- / -- & -- & .655 / .655 & .655 & kept (no measurable gain) \\
+    object token & 2$\times$ & .878 / .876 & .877 & .659 / .651 & .655 & adopted (M4) \\
+    heads + token & 2$\times$ & .874 / .875 & .875 & .660 / .661 & .660 & not adopted (validation $-$.002, test $+$.006) \\
+    symmetric loss & 2$\times$ & .873 / .875 & .874 & .655 / .655 & .655 & kept; validation $-$.003 against the object token, test tied \\
     crop source \texttt{bbox\_obj} & 2$\times$ & -- / -- & -- & .646 / .650 & .648 & not adopted \\
     crop source mix & 2$\times$ & -- / -- & -- & .650 / .654 & .652 & not adopted \\
     LM-O, one net per object (mean val.) & 4$\times$ per object, 8 nets & .879 & .879 & .672 / .666 & .669 & not adopted (tie) \\
@@ -99,7 +99,7 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     T-LESS, one net per object & 30 nets & .846 / .844 & .845 & .738 / .734 & .736 & not adopted ($-$0.03) \\
     \bottomrule
   \end{tabular}
-  \caption{\textbf{Object conditioning, symmetric loss, crop source and one network per object.} For LM-O only the mean validation score of the two per-object seeds is available.}
+  \caption{\textbf{Object conditioning, symmetric loss, crop source and one network per object.} LM-O validation: noisy boxes; only the mean is listed for the per-object seeds.}
   \label{tab:cat_object}
 \end{table*}
 
@@ -163,6 +163,7 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \texttt{densesymx5l} & PnP from the regressed pose & .919 / .919 & .919 & .732 / .731 & .732 & equal to PnP \\
     \texttt{densesymx5l} & regressed rotation + PnP translation & .923 / .919 & .921 & .728 / .726 & .727 & not adopted (test below PnP) \\
     \texttt{densex5l} & PnP, ViT-L/512 & -- / -- & -- & -- / -- & -- & \pending{running} \\
+    \texttt{densesymx5h} & PnP, ViT-H/518, symmetric XYZ & -- / -- & -- & -- / -- & -- & \pending{running} \\
     \texttt{densex5} 8$\times$ & PnP, XYZ weight 5, 8$\times$ & -- / -- & -- & -- / -- & -- & \pending{running} \\
     \bottomrule
   \end{tabular}
@@ -253,12 +254,12 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     Run & Change from \texttt{densex5} & Val. a / b & Val. mean & Test a / b & Test mean & Outcome \\
     \midrule
     \texttt{densex10} & XYZ loss weight 10 & .912 / .910 & .911 & .715 / .715 & .715 & not adopted (weight 5 stays) \\
-    \texttt{densex5m05} & mask loss weight 0.5 & -- / -- & -- & -- / -- & -- & \pending{paused} \\
-    \texttt{densex5m20} & mask loss weight 2 & -- / -- & -- & -- / -- & -- & \pending{paused} \\
-    \texttt{densex5m50} & mask loss weight 5 & -- / -- & -- & -- / -- & -- & \pending{paused} \\
-    \texttt{densex5r05} & rotation loss weight 0.5 & -- / -- & -- & -- / -- & -- & \pending{paused} \\
-    \texttt{densex5r20} & rotation loss weight 2 & -- / -- & -- & -- / -- & -- & \pending{paused} \\
-    \texttt{densex5j15} & box jitter 15\,\% & -- / -- & -- & -- / -- & -- & \pending{paused} \\
+    \texttt{densex5m05} & mask loss weight 0.5 & -- / -- & -- & -- / -- & -- & \pending{running} \\
+    \texttt{densex5m20} & mask loss weight 2 & -- / -- & -- & -- / -- & -- & \pending{running} \\
+    \texttt{densex5m50} & mask loss weight 5 & -- / -- & -- & -- / -- & -- & \pending{running} \\
+    \texttt{densex5r05} & rotation loss weight 0.5 & -- / -- & -- & -- / -- & -- & \pending{running} \\
+    \texttt{densex5r20} & rotation loss weight 2 & -- / -- & -- & -- / -- & -- & \pending{running} \\
+    \texttt{densex5j15} & box jitter 15\,\% & -- / -- & -- & -- / -- & -- & \pending{running} \\
     \texttt{densex5op8} & occlusion rectangles with p = 0.8 & .911 / .910 & .911 & .711 / .715 & .713 & not adopted \\
     \texttt{densex5obig} & up to 6 occlusion rectangles of up to 40\,\% & .912 / .909 & .910 & .719 / .715 & .717 & not adopted (validation $-$.002, test tied) \\
     \texttt{densex5ocut} & also pasted pixels of another object (p = 0.5) & .913 / .911 & .912 & .714 / .713 & .713 & not adopted \\

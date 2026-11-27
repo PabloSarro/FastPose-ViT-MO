@@ -235,6 +235,12 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     Four dense models, pooled, 4$\times$ & 2 settings, 2 seeds & .910 / -- & .910 & .718 / -- & .718 & not adopted \\
     \texttt{densex5} + ViT-L/512 regression, pose average, 4$\times$ & pairs a, b & .904 / .910 & .907 & .712 / .713 & .712 & not adopted \\
     \texttt{densex5} + ViT-H/518 regression, pose average, 2$\times$ & pairs a, b & .909 / .911 & .910 & .711 / .713 & .712 & not adopted \\
+    \texttt{densesymx5l} two seeds, pose average, 4$\times$ & single .919 / .732 & .920 / -- & .920 & .732 / -- & .732 & small gain, best result so far \\
+    \texttt{densesymx5l} two seeds, pooled, 4$\times$ & single .919 / .732 & .918 / -- & .918 & .733 / -- & .733 & not adopted (validation lower) \\
+    \texttt{densesymx5l} + \texttt{densesymx5}, pose average, 4$\times$ & pairs a, b & .917 / .915 & .916 & .725 / .726 & .725 & not adopted \\
+    \texttt{densesymx5l} + \texttt{densesymx5}, pooled, 4$\times$ & pairs a, b & .913 / .909 & .911 & .723 / .722 & .723 & not adopted \\
+    Four symmetric-target dense models, pose average, 4$\times$ & 2 settings, 2 seeds & .917 / -- & .917 & .727 / -- & .727 & not adopted \\
+    Four symmetric-target dense models, pooled, 4$\times$ & 2 settings, 2 seeds & .912 / -- & .912 & .724 / -- & .724 & not adopted \\
     LM-O RGB-D depth correction & \texttt{tok4x} poses + test depth & -- / -- & -- & .750 / -- & .750 & separate category \\
     YCB-V RGB-D depth correction &  & -- / -- & -- & .854 / -- & .854 & separate category \\
     T-LESS RGB-D depth correction & RGB 0.762 / 0.762 & -- / -- & -- & .858 / .859 & .859 & separate category \\
@@ -267,6 +273,7 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \texttt{densex5ochide} & occluded pixels removed from the mask and XYZ targets & .913 / .911 & .912 & .712 / .716 & .714 & not adopted \\
     \texttt{densex5ocmask} & occluded pixels removed from the mask target only & .908 / .913 & .910 & .710 / .717 & .714 & not adopted \\
     \texttt{densex5nosymrot} & rotation loss without the minimum over symmetries & -- / -- & -- & -- / -- & -- & \pending{running} \\
+    \texttt{densex5both} & per-object heads and object token & -- / -- & -- & -- / -- & -- & \pending{running} \\
     \bottomrule
   \end{tabular}
   \caption{\textbf{Settings of the multi-head network on LM-O} (PnP, ViT-B/384, 2$\times$ budget, two seeds; reference \texttt{densex5} PnP .912 / .717; \texttt{densex5real} is compared with the real-image direct-regression model on the test set).}

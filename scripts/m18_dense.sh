@@ -32,6 +32,8 @@
 #   densex5ocmask  removed from the mask only (XYZ still supervised under the rectangles)
 #   densex5nosymrot  rotation loss without the minimum over object symmetries (2026-11-27: on the
 #               direct-regression M4/M5 runs the symmetric loss scored lower on validation)
+#   densex5both  per-object heads AND the object class token (--object_conditioning both, as the M4
+#               both2x run): the pose and the dense outputs are then per object (2026-11-27)
 # Baseline for the DR head: tlwocc / tlwocc2 (same SPE); for the pose modes: DR of the same run.
 # Compare per pose mode with `scripts/val_score.py` on eval_val_<mode>, eval_valn_<mode>.
 set -euo pipefail
@@ -45,13 +47,13 @@ MODES=${MODES:-"dr pnp pnp_init dr_rot_pnp_t"}
 (( $# == 1 )) || { echo "usage: $0 VARIANT[2]"; exit 5; }
 VARIANTS=" dense densex5 densexl densesym densesymx5 densesymx5l densesymx5h densex5l densex10 densex5m05
 densex5m20 densex5m50 densex5r05 densex5r20 densex5j15 densex5op8 densex5obig densex5ocut
-densex5real densex5ochide densex5ocmask densex5nosymrot "
+densex5real densex5ochide densex5ocmask densex5nosymrot densex5both "
 VARIANTS=" $(echo $VARIANTS) "
 v=$1 base=$1 seed=0
 if [[ $VARIANTS != *" $v "* && $v == *2 ]]; then
     base=${v%2} seed=1
 fi
-VIT=vit_b_16_384 DEPTH=site
+VIT=vit_b_16_384 DEPTH=site COND=token
 MASK_W=1 XYZ_W=1 extra=()
 case $base in
     dense)   ;;
@@ -76,6 +78,7 @@ case $base in
     densex5ochide) XYZ_W=5; extra=(--bop_occlusion_targets hide) ;;
     densex5ocmask) XYZ_W=5; extra=(--bop_occlusion_targets hide_mask) ;;
     densex5nosymrot) XYZ_W=5; extra=(--no-symmetric_rotation_loss) ;;
+    densex5both) XYZ_W=5 COND=both ;;
     *) echo "unknown variant $v"; exit 5 ;;
 esac
 out=$RUN_DIR/$v
@@ -92,14 +95,14 @@ if [[ ! -e $out/TRAINED ]]; then
         --scheduler cosineannealingwarmrestarts --num_workers "${NUM_WORKERS:-14}" --merge_outputs --no_mlp \
         --bbox_crop_percent 10 --depth_mode "$DEPTH" --translation_loss relative_translation \
         --log_dir "$out/" --model_save_path "$out/model.pth" --resume auto \
-        --object_conditioning token --symmetric_rotation_loss --bop_pixel_aug domain_gap \
+        --object_conditioning "$COND" --symmetric_rotation_loss --bop_pixel_aug domain_gap \
         --translation_loss_weight 2 --bop_occlusion_aug \
         --dense_heads --dense_size 64 --mask_loss_weight "$MASK_W" --xyz_loss_weight "$XYZ_W" \
         --bop_epoch_samples "$SPE" --bop_sampler_seed "$seed" "${extra[@]}"
     touch "$out/TRAINED"
 fi
 EVAL=(.venv/bin/python src/bop_evaluate.py --dataset lmo --model_weights "$out/last.pt"
-      --vit_model "$VIT" --depth_mode "$DEPTH" --object_conditioning token --dense_heads)
+      --vit_model "$VIT" --depth_mode "$DEPTH" --object_conditioning "$COND" --dense_heads)
 for mode in $MODES; do
     if [[ ! -e $out/eval_val_$mode/DONE ]]; then
         echo "== $v: eval validation, GT boxes, $mode ($(date '+%F %T'))"

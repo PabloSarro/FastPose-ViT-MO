@@ -33,6 +33,7 @@ BASE = {
     "vit_model": "vit_b_16_384",
     "dense_symmetric_xyz": False,
     "symmetric_rotation_loss": True,
+    "object_conditioning": "token",
 }
 CHANGES = {
     "dense": {"xyz_loss_weight": 1.0},
@@ -57,6 +58,7 @@ CHANGES = {
     "densex5ochide": {"bop_occlusion_targets": "hide"},
     "densex5ocmask": {"bop_occlusion_targets": "hide_mask"},
     "densex5nosymrot": {"symmetric_rotation_loss": False},
+    "densex5both": {"object_conditioning": "both"},
 }
 
 

@@ -70,7 +70,7 @@ if [[ $VARIANTS != *" $v "* && $v == *2 ]]; then
     base=${v%2} seed=1
 fi
 VIT=vit_b_16_384 DEPTH=site COND=token
-MASK_W=1 XYZ_W=1 DENSE=64 extra=()
+MASK_W=1 XYZ_W=1 DENSE=${DENSE:-64} extra=()  # DENSE=128 to override
 case $base in
     dense)   ;;
     densex5) XYZ_W=5 ;;

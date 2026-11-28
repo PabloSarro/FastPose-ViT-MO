@@ -70,7 +70,7 @@ def executable(path: Path, text: str) -> None:
     path.chmod(path.stat().st_mode | stat.S_IEXEC)
 
 
-def train_args(tmp_path: Path, variant: str, dataset: str | None = None):
+def train_args(tmp_path: Path, variant: str, dataset: str | None = None, extra_env: dict | None = None):
     executable(
         tmp_path / ".venv" / "bin" / "python",
         '#!/usr/bin/env bash\n[[ $1 == src/train.py ]] && printf "%s\\n" "${@:2}" > args.txt\n'
@@ -82,9 +82,10 @@ def train_args(tmp_path: Path, variant: str, dataset: str | None = None):
     (det / "gdrnppdet-pbr" / "gdrnppdet-pbr_lmo-test_x.json").write_text("[]")
     for name in ("ycbv", "tless"):
         (det / "gdrnppdet-pbr" / f"gdrnppdet-pbr_{name}-test_x.json").write_text("[]")
-    env = {k: v for k, v in os.environ.items() if k not in ("SPE", "EPOCHS", "NUM_WORKERS", "DATASET")}
+    env = {k: v for k, v in os.environ.items() if k not in ("SPE", "EPOCHS", "NUM_WORKERS", "DATASET", "DENSE")}
     if dataset:
         env["DATASET"] = dataset
+    env.update(extra_env or {})
     env.update(
         RUN_DIR=str(tmp_path / "run"),
         NAS_HOME=str(tmp_path),
@@ -172,3 +173,9 @@ def test_dataset_sets_evaluation(tmp_path, dataset, gt_val, val, noisy):
     assert f"--splits {noisy} --pose_mode pnp --box_noise 0.1" in calls[0]
     assert "--splits test " in calls[1] and f"gdrnppdet-pbr_{dataset}-test_x.json" in calls[1]
     assert calls[2] == f"bop fastposevitmo_{dataset}-test.csv"
+
+
+def test_dense_size_can_be_set_for_any_variant(tmp_path):
+    done, args = train_args(tmp_path, "densesymx5l", "tless", {"DENSE": "128", "SPE": "633120"})
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert (args.dense_size, args.bop_epoch_samples, args.dataset) == (128, 633120, "TLESS")

@@ -162,7 +162,10 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \texttt{densesymx5l} & direct regression & .897 / .898 & .897 & .704 / .705 & .705 & direct, better than baseline \\
     \texttt{densesymx5l} & PnP from the regressed pose & .919 / .919 & .919 & .732 / .731 & .732 & equal to PnP \\
     \texttt{densesymx5l} & regressed rotation + PnP translation & .923 / .919 & .921 & .728 / .726 & .727 & not adopted (test below PnP) \\
-    \texttt{densex5l} & PnP, ViT-L/512 & -- / -- & -- & -- / -- & -- & \pending{running} \\
+    \texttt{densex5l} & PnP, ViT-L/512 & .917 / .920 & .919 & .728 / .732 & .730 & not adopted over \texttt{densesymx5l} ($-$.000 / $-$.001) \\
+    \texttt{densex5l} & direct regression & .894 / .897 & .895 & .704 / .707 & .706 & direct, better than baseline \\
+    \texttt{densex5l} & PnP from the regressed pose & .884 / .879 & .882 & .681 / .683 & .682 & not adopted \\
+    \texttt{densex5l} & regressed rotation + PnP translation & .808 / .845 & .826 & .636 / .639 & .638 & not adopted \\
     \texttt{densesymx5h} & PnP, ViT-H/518, symmetric XYZ & -- / -- & -- & -- / -- & -- & \pending{running} \\
     \midrule
     \texttt{densex5} 8$\times$ & PnP, XYZ weight 5, 8$\times$ & .911 / .913 & .912 & .721 / .725 & .723 & not adopted over 4$\times$ (validation $-$.001, test $+$.002) \\

@@ -173,7 +173,10 @@ numbers (\cref{tab:cat_other}).
 A larger backbone adds to the dense network: with symmetric coordinate targets, ViT-L/16 at 512\,px
 reaches 0.919 validation and 0.732 test AR with PnP at $4\times$ (both seeds), $+0.009$ / $+0.016$ over
 ViT-B/384 with the same targets and $+0.007$ / $+0.011$ over the best ViT-B variant, the best result so
-far (\cref{tab:cat_dense4x}). Its regression head alone (0.897 / 0.705) is above direct regression with
+far (\cref{tab:cat_dense4x}). Without the symmetric coordinate targets the same ViT-L network is just behind
+(0.919 / 0.730, $-0.000$ / $-0.001$), and its two modes that start from the regressed pose fail on the symmetric
+objects (0.826 to 0.882 validation, 0.638 to 0.682 test), so the symmetric targets are kept.
+The regression head of the symmetric model alone (0.897 / 0.705) is above direct regression with
 ViT-H/518 on the test set (0.700) at the same budget. At $2\times$, an XYZ loss weight of 10 and three
 stronger occlusion augmentations (more frequent, larger, or with pasted pixels of other objects) do
 not improve on \texttt{densex5} (\cref{tab:cat_dense_settings}).

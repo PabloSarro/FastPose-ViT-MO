@@ -34,6 +34,7 @@ BASE = {
     "dense_symmetric_xyz": False,
     "symmetric_rotation_loss": True,
     "object_conditioning": "token",
+    "dense_size": 64,
 }
 CHANGES = {
     "dense": {"xyz_loss_weight": 1.0},
@@ -59,6 +60,7 @@ CHANGES = {
     "densex5ocmask": {"bop_occlusion_targets": "hide_mask"},
     "densex5nosymrot": {"symmetric_rotation_loss": False},
     "densex5both": {"object_conditioning": "both"},
+    "densex5d128": {"dense_size": 128},
 }
 
 

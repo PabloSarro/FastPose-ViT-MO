@@ -70,7 +70,7 @@ def executable(path: Path, text: str) -> None:
     path.chmod(path.stat().st_mode | stat.S_IEXEC)
 
 
-def train_args(tmp_path: Path, variant: str):
+def train_args(tmp_path: Path, variant: str, dataset: str | None = None):
     executable(
         tmp_path / ".venv" / "bin" / "python",
         '#!/usr/bin/env bash\n[[ $1 == src/train.py ]] && printf "%s\\n" "${@:2}" > args.txt\n'
@@ -80,7 +80,11 @@ def train_args(tmp_path: Path, variant: str):
     det = tmp_path / "datasets/bop_detections/default_task1/bop23_default_detections_for_task1"
     (det / "gdrnppdet-pbr").mkdir(parents=True, exist_ok=True)
     (det / "gdrnppdet-pbr" / "gdrnppdet-pbr_lmo-test_x.json").write_text("[]")
-    env = {k: v for k, v in os.environ.items() if k not in ("SPE", "EPOCHS", "NUM_WORKERS")}
+    for name in ("ycbv", "tless"):
+        (det / "gdrnppdet-pbr" / f"gdrnppdet-pbr_{name}-test_x.json").write_text("[]")
+    env = {k: v for k, v in os.environ.items() if k not in ("SPE", "EPOCHS", "NUM_WORKERS", "DATASET")}
+    if dataset:
+        env["DATASET"] = dataset
     env.update(
         RUN_DIR=str(tmp_path / "run"),
         NAS_HOME=str(tmp_path),
@@ -109,3 +113,55 @@ def test_variant_flags_and_seed(tmp_path, variant, suffix, seed):
 def test_unknown_variant_is_refused(tmp_path):
     done, _ = train_args(tmp_path, "densex7")
     assert done.returncode == 5 and "unknown variant" in done.stdout
+
+
+@pytest.mark.parametrize(
+    "dataset, train_name, budget",
+    [("lmo", "LMO", 2 * 42208), ("ycbv", "YCBV", 221592), ("tless", "TLESS", 316560)],
+)
+def test_dataset_sets_training_data_and_budget(tmp_path, dataset, train_name, budget):
+    done, args = train_args(tmp_path, "densesymx5l", dataset)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert (args.dataset, args.bop_epoch_samples, args.bop_val_split) == (train_name, budget, "val")
+    assert args.vit_model == "vit_l_16_512" and args.dense_symmetric_xyz
+
+
+def test_tless_real_images_get_a_background(tmp_path):
+    done, args = train_args(tmp_path, "densex5real", "tless")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert args.bop_real_background
+
+
+def test_unknown_dataset_is_refused(tmp_path):
+    done, _ = train_args(tmp_path, "densex5", "hb")
+    assert done.returncode == 5 and "unknown dataset" in done.stdout
+
+
+@pytest.mark.parametrize(
+    "dataset, val, noisy", [("lmo", "val_real val_pbr", "val_real"), ("ycbv", "val_pbr", "val_pbr"),
+                            ("tless", "val_pbr", "val_pbr")]
+)
+def test_dataset_sets_evaluation(tmp_path, dataset, val, noisy):
+    """The evaluation commands, recorded by stand-ins for the evaluator and the BOP evaluation."""
+    executable(
+        tmp_path / ".venv" / "bin" / "python",
+        '#!/usr/bin/env bash\n[[ $1 == src/bop_evaluate.py ]] || exit 0\necho "$*" >> calls.txt\n'
+        'while (( $# )); do [[ $1 == --out_dir ]] && mkdir -p "$2"; shift; done\n',
+    )
+    executable(tmp_path / "bin" / "nvidia-smi", "#!/usr/bin/env bash\necho GPU 0\n")
+    executable(tmp_path / "scripts" / "bop_eval.sh", '#!/usr/bin/env bash\necho "bop $2" >> calls.txt\n')
+    det = tmp_path / "datasets/bop_detections/default_task1/bop23_default_detections_for_task1/gdrnppdet-pbr"
+    det.mkdir(parents=True)
+    (det / f"gdrnppdet-pbr_{dataset}-test_x.json").write_text("[]")
+    env = {k: v for k, v in os.environ.items() if k not in ("SPE", "EPOCHS", "NUM_WORKERS")}
+    env.update(RUN_DIR=str(tmp_path / "run"), NAS_HOME=str(tmp_path), MODES="pnp", DATASET=dataset,
+               PATH=f"{tmp_path / 'bin'}:{os.environ['PATH']}")
+    done = subprocess.run(["bash", str(SCRIPT), "densex5"], cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    calls = (tmp_path / "calls.txt").read_text().splitlines()
+    assert len(calls) == 4
+    assert all(f"--dataset {dataset} " in c for c in calls[:3])
+    assert f"--splits {val} --pose_mode pnp" in calls[0]
+    assert f"--splits {noisy} --pose_mode pnp --box_noise 0.1" in calls[1]
+    assert "--splits test " in calls[2] and f"gdrnppdet-pbr_{dataset}-test_x.json" in calls[2]
+    assert calls[3] == f"bop fastposevitmo_{dataset}-test.csv"

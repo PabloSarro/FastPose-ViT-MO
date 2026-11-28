@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# M18 multi-head network: the tlwocc recipe (LM-O, token conditioning, symmetric rotation loss,
+# M18 multi-head network: the tlwocc recipe (token conditioning, symmetric rotation loss,
 # 384 px, ViT-B) + dense heads (visible mask + object coordinates, src/models.py DenseHead), then
 # the four pose modes of src/pnp.py evaluated on the same weights, as scripts/m10_ablations.sh:
 # validation (GT boxes and noisy boxes) first, the LM-O test with the BOP default detections and
@@ -7,6 +7,10 @@
 #
 # Usage (from the project root, inside a job), one variant per job; a trailing "2" = seed 1:
 #   CPUS=16 bash rcp/train.sh lmo-m18-dense-001 bash -c 'SPE=$((2 * 42208)) bash scripts/m18_dense.sh dense'
+# DATASET=lmo (default) | ycbv | tless (2026-11-28). SPE defaults to the 2x budget of the dataset
+# (LM-O 84,416; YCB-V 221,592; T-LESS 316,560 samples per epoch; 4x is twice that). YCB-V and
+# T-LESS have no real validation here: both validations (GT and noisy boxes) use val_pbr.
+#   CPUS=16 bash rcp/train.sh ycbv-m18-densex5-001 bash -c 'DATASET=ycbv bash scripts/m18_dense.sh densex5'
 # Variants (loss weights are untuned, TASKS.md M18.6 (c): run them in parallel, with seeds):
 #   dense     mask BCE weight 1, XYZ L1 weight 1
 #   densex5   XYZ L1 weight 5  (the XYZ term is small next to the pose losses)
@@ -41,8 +45,16 @@ set -euo pipefail
 : "${RUN_DIR:?run inside a train job (RUN_DIR not set)}"
 export PYTHONPATH=.
 EPOCHS=${EPOCHS:-150}
-SPE=${SPE:-$((2 * 42208))}
-DET=$(ls "$NAS_HOME"/datasets/bop_detections/default_task1/bop23_default_detections_for_task1/gdrnppdet-pbr/gdrnppdet-pbr_lmo-test_*.json)
+DATASET=${DATASET:-lmo}
+case $DATASET in
+    lmo)   TRAIN_DS=LMO   X2=$((2 * 42208)); vals=(val_real val_pbr) noisy=val_real ;;
+    ycbv)  TRAIN_DS=YCBV  X2=221592;         vals=(val_pbr) noisy=val_pbr ;;
+    tless) TRAIN_DS=TLESS X2=316560;         vals=(val_pbr) noisy=val_pbr ;;
+    *) echo "unknown dataset $DATASET"; exit 5 ;;
+esac
+SPE=${SPE:-$X2}
+DET=$(ls "$NAS_HOME"/datasets/bop_detections/default_task1/bop23_default_detections_for_task1/gdrnppdet-pbr/gdrnppdet-pbr_"$DATASET"-test_*.json)
+CSV=fastposevitmo_$DATASET-test.csv
 MODES=${MODES:-"dr pnp pnp_init dr_rot_pnp_t"}
 
 (( $# == 1 )) || { echo "usage: $0 VARIANT[2]"; exit 5; }
@@ -83,6 +95,8 @@ case $base in
     densex5d128) XYZ_W=5 DENSE=128 ;;
     *) echo "unknown variant $v"; exit 5 ;;
 esac
+# T-LESS real images have a black background (scripts/m17_real.sh).
+[[ $base == densex5real && $DATASET == tless ]] && extra+=(--bop_real_background)
 out=$RUN_DIR/$v
 mkdir -p "$out"
 NGPU=$(nvidia-smi -L | wc -l)
@@ -90,7 +104,7 @@ PY=(.venv/bin/python)
 (( NGPU > 1 )) && PY=(.venv/bin/python -m torch.distributed.run --standalone --nproc_per_node="$NGPU")
 if [[ ! -e $out/TRAINED ]]; then
     echo "== $v: train, seed $seed, $NGPU GPU(s) ($(date '+%F %T'))"
-    "${PY[@]}" src/train.py --dataset LMO --bop_val_split val \
+    "${PY[@]}" src/train.py --dataset "$TRAIN_DS" --bop_val_split val \
         --max_val_samples 2000 --rotation_format matrix --rotation_loss 6d_relative_frobenius \
         --max_lr 1e-4 --min_lr 1e-6 --epochs "$EPOCHS" --num_hidden_layers 0 --hidden_layer_dim 0 \
         --nb_class_tokens 1 --batch_size 32 --vit_model "$VIT" --optimizer muon \
@@ -103,27 +117,27 @@ if [[ ! -e $out/TRAINED ]]; then
         --bop_epoch_samples "$SPE" --bop_sampler_seed "$seed" "${extra[@]}"
     touch "$out/TRAINED"
 fi
-EVAL=(.venv/bin/python src/bop_evaluate.py --dataset lmo --model_weights "$out/last.pt"
+EVAL=(.venv/bin/python src/bop_evaluate.py --dataset "$DATASET" --model_weights "$out/last.pt"
       --vit_model "$VIT" --depth_mode "$DEPTH" --object_conditioning "$COND" --dense_heads
       --dense_size "$DENSE")
 for mode in $MODES; do
     if [[ ! -e $out/eval_val_$mode/DONE ]]; then
         echo "== $v: eval validation, GT boxes, $mode ($(date '+%F %T'))"
-        "${EVAL[@]}" --splits val_real val_pbr --pose_mode "$mode" --out_dir "$out/eval_val_$mode"
+        "${EVAL[@]}" --splits "${vals[@]}" --pose_mode "$mode" --out_dir "$out/eval_val_$mode"
         .venv/bin/python scripts/val_score.py "$out/eval_val_$mode" > "$out/eval_val_$mode/val_score.txt"
         touch "$out/eval_val_$mode/DONE"
     fi
     if [[ ! -e $out/eval_valn_$mode/DONE ]]; then  # noisy boxes: see scripts/m12_valeval.sh
-        "${EVAL[@]}" --splits val_real --pose_mode "$mode" --box_noise 0.1 --out_dir "$out/eval_valn_$mode"
+        "${EVAL[@]}" --splits "$noisy" --pose_mode "$mode" --box_noise 0.1 --out_dir "$out/eval_valn_$mode"
         .venv/bin/python scripts/val_score.py "$out/eval_valn_$mode" > "$out/eval_valn_$mode/val_score.txt"
         touch "$out/eval_valn_$mode/DONE"
     fi
 done
 for mode in $MODES; do
     if [[ ! -e $out/eval_det_$mode/DONE ]]; then
-        echo "== $v: eval LM-O test, detections, $mode ($(date '+%F %T'))"
+        echo "== $v: eval $DATASET test, detections, $mode ($(date '+%F %T'))"
         "${EVAL[@]}" --splits test --pose_mode "$mode" --detections "$DET" --out_dir "$out/eval_det_$mode"
-        bash scripts/bop_eval.sh "$out/eval_det_$mode" fastposevitmo_lmo-test.csv \
+        bash scripts/bop_eval.sh "$out/eval_det_$mode" "$CSV" \
             > "$out/eval_det_$mode/bop_eval_test.log" 2>&1
         touch "$out/eval_det_$mode/DONE"
     fi

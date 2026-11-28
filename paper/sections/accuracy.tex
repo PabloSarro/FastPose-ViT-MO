@@ -168,7 +168,9 @@ $0.006$ / $0.008$), and pooling \texttt{densex5} with the symmetric-target model
 $0.004$ / $0.004$, mostly on the glue (\cref{tab:cat_other}).
 With the larger model, averaging the PnP poses of its two seeds gives the best result so far (0.920 / 0.732),
 a gain of only $+0.001$ / $+0.001$; adding the ViT-B models to it, by averaging or pooling, loses on both
-numbers (\cref{tab:cat_other}).
+numbers. Averaging the poses of four ViT-L models (two seeds with and two without symmetric coordinate
+targets) is the highest score measured, 0.920 / 0.733, but it is within 0.001 of the seed pair on both
+numbers and needs twice the models and test time (\cref{tab:cat_other}).
 
 A larger backbone adds to the dense network: with symmetric coordinate targets, ViT-L/16 at 512\,px
 reaches 0.919 validation and 0.732 test AR with PnP at $4\times$ (both seeds), $+0.009$ / $+0.016$ over

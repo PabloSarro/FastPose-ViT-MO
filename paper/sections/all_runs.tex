@@ -248,6 +248,12 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \texttt{densesymx5l} + \texttt{densesymx5}, pooled, 4$\times$ & pairs a, b & .913 / .909 & .911 & .723 / .722 & .723 & not adopted \\
     Four symmetric-target dense models, pose average, 4$\times$ & 2 settings, 2 seeds & .917 / -- & .917 & .727 / -- & .727 & not adopted \\
     Four symmetric-target dense models, pooled, 4$\times$ & 2 settings, 2 seeds & .912 / -- & .912 & .724 / -- & .724 & not adopted \\
+    \texttt{densex5l} two seeds, pooled, 4$\times$ & single .919 / .730 & .920 / -- & .920 & .733 / -- & .733 & small gain over its single models \\
+    \texttt{densex5l} two seeds, pose average, 4$\times$ & single .919 / .730 & .920 / -- & .920 & .731 / -- & .731 & small gain over its single models \\
+    \texttt{densesymx5l} + \texttt{densex5l}, pose average, 4$\times$ & pairs a, b & .919 / .920 & .920 & .731 / .733 & .732 & tie with the seed pair \\
+    Four ViT-L dense models, pose average, 4$\times$ & 2 settings, 2 seeds & .920 / -- & .920 & .733 / -- & .733 & highest score, tie with the seed pair \\
+    \texttt{densex5l} + \texttt{densex5}, pooled, 4$\times$ & pairs a, b & .915 / .920 & .918 & .728 / .729 & .728 & not adopted \\
+    \texttt{densex5l} + \texttt{densex5}, pose average, 4$\times$ & pairs a, b & .915 / .920 & .917 & .726 / .728 & .727 & not adopted \\
     LM-O RGB-D depth correction & \texttt{tok4x} poses + test depth & -- / -- & -- & .750 / -- & .750 & separate category \\
     YCB-V RGB-D depth correction &  & -- / -- & -- & .854 / -- & .854 & separate category \\
     T-LESS RGB-D depth correction & RGB 0.762 / 0.762 & -- / -- & -- & .858 / .859 & .859 & separate category \\

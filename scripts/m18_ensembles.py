@@ -59,6 +59,8 @@ MODELS = {
     "symb4": {"dir": "lmo-m18x4-densesymx52-001/densesymx52", "dense": True, "vit": "vit_b_16_384"},
     "Lsyma4": {"dir": "lmo-m18x4-densesymx5l-001/densesymx5l", "dense": True, "vit": "vit_l_16_512"},
     "Lsymb4": {"dir": "lmo-m18x4-densesymx5l2-001/densesymx5l2", "dense": True, "vit": "vit_l_16_512"},
+    "Lnsa4": {"dir": "lmo-m18x4-densex5l-001/densex5l", "dense": True, "vit": "vit_l_16_512"},
+    "Lnsb4": {"dir": "lmo-m18x4-densex5l2-001/densex5l2", "dense": True, "vit": "vit_l_16_512"},
     "La4": {"dir": "lmo-m15x4-vitl512-001/vitl512", "dense": False, "vit": "vit_l_16_512"},
     "Lb4": {"dir": "lmo-m15x4-vitl5122-001/vitl5122", "dense": False, "vit": "vit_l_16_512"},
     "Ha2": {"dir": "lmo-m15-vith518-001/vith518", "dense": False, "vit": "vit_h_14_518"},
@@ -87,6 +89,17 @@ ENSEMBLES = {
     "avg_L_B_sym_x4_b": {"mode": "average", "members": ["Lsymb4", "symb4"]},
     "pool_all4_sym_x4": {"mode": "pool", "members": ["Lsyma4", "Lsymb4", "syma4", "symb4"]},
     "avg_all4_sym_x4": {"mode": "average", "members": ["Lsyma4", "Lsymb4", "syma4", "symb4"]},
+    # 2026-11-28: with densex5l (ViT-L, no symmetric XYZ targets). Matches are pooled only between
+    # models with the same XYZ convention; pose averaging aligns symmetric poses to the first member.
+    "pool_seeds_Lns_x4": {"mode": "pool", "members": ["Lnsa4", "Lnsb4"]},
+    "avg_seeds_Lns_x4": {"mode": "average", "members": ["Lnsa4", "Lnsb4"]},
+    "avg_L_Lns_x4_a": {"mode": "average", "members": ["Lsyma4", "Lnsa4"]},
+    "avg_L_Lns_x4_b": {"mode": "average", "members": ["Lsymb4", "Lnsb4"]},
+    "avg_all4_L_x4": {"mode": "average", "members": ["Lsyma4", "Lsymb4", "Lnsa4", "Lnsb4"]},
+    "pool_L_B_ns_x4_a": {"mode": "pool", "members": ["Lnsa4", "dx5a4"]},
+    "pool_L_B_ns_x4_b": {"mode": "pool", "members": ["Lnsb4", "dx5b4"]},
+    "avg_L_B_ns_x4_a": {"mode": "average", "members": ["Lnsa4", "dx5a4"]},
+    "avg_L_B_ns_x4_b": {"mode": "average", "members": ["Lnsb4", "dx5b4"]},
 }
 
 

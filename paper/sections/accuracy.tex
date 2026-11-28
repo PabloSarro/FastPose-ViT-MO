@@ -184,6 +184,12 @@ Without the minimum over object symmetries in the rotation loss, PnP is unchange
 the two modes that start from the regressed pose reach the PnP numbers (0.911 / 0.716 to 0.719, against
 0.845 to 0.887 validation and 0.663 to 0.692 test with the loss), because the regressed rotation and the
 coordinate targets then follow the same convention on the symmetric objects (\cref{tab:cat_dense_modes}).
+Per-object heads together with the object token are worse than the token alone ($-0.004$ / $-0.003$ at
+$2\times$).
+For the dense network a larger training budget stops paying off early: PnP with \texttt{densex5} scores
+0.912 / 0.717, 0.913 / 0.721 and 0.912 / 0.723 at $2\times$, $4\times$ and $8\times$. At $8\times$ against
+$4\times$ validation does not improve ($-0.001$) and the test gain ($+0.002$) comes from one seed, so
+$4\times$ stays; the regression head of the same runs still rises on the test set (0.690, 0.693, 0.698).
 
 The occlusion augmentation erases rectangles of the training crops but leaves the mask and coordinate
 targets unchanged, and the trained \texttt{densex5} models ($2\times$) learn exactly that: with such

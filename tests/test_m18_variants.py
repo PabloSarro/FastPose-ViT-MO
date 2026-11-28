@@ -138,11 +138,13 @@ def test_unknown_dataset_is_refused(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "dataset, val, noisy", [("lmo", "val_real val_pbr", "val_real"), ("ycbv", "val_pbr", "val_pbr"),
-                            ("tless", "val_pbr", "val_pbr")]
+    "dataset, gt_val, val, noisy",
+    [("lmo", None, "val_real val_pbr", "val_real"), ("ycbv", None, None, "val_pbr"),
+     ("tless", None, None, "val_pbr"), ("tless", "1", "val_pbr", "val_pbr"), ("lmo", "0", None, "val_real")],
 )
-def test_dataset_sets_evaluation(tmp_path, dataset, val, noisy):
-    """The evaluation commands, recorded by stand-ins for the evaluator and the BOP evaluation."""
+def test_dataset_sets_evaluation(tmp_path, dataset, gt_val, val, noisy):
+    """val = splits of the GT-box validation, None where it is skipped."""
+    # The evaluation commands, recorded by stand-ins for the evaluator and the BOP evaluation.
     executable(
         tmp_path / ".venv" / "bin" / "python",
         '#!/usr/bin/env bash\n[[ $1 == src/bop_evaluate.py ]] || exit 0\necho "$*" >> calls.txt\n'
@@ -153,15 +155,20 @@ def test_dataset_sets_evaluation(tmp_path, dataset, val, noisy):
     det = tmp_path / "datasets/bop_detections/default_task1/bop23_default_detections_for_task1/gdrnppdet-pbr"
     det.mkdir(parents=True)
     (det / f"gdrnppdet-pbr_{dataset}-test_x.json").write_text("[]")
-    env = {k: v for k, v in os.environ.items() if k not in ("SPE", "EPOCHS", "NUM_WORKERS")}
+    env = {k: v for k, v in os.environ.items() if k not in ("SPE", "EPOCHS", "NUM_WORKERS", "GT_VAL")}
     env.update(RUN_DIR=str(tmp_path / "run"), NAS_HOME=str(tmp_path), MODES="pnp", DATASET=dataset,
                PATH=f"{tmp_path / 'bin'}:{os.environ['PATH']}")
+    if gt_val is not None:
+        env["GT_VAL"] = gt_val
     done = subprocess.run(["bash", str(SCRIPT), "densex5"], cwd=tmp_path, env=env, capture_output=True, text=True)
     assert done.returncode == 0, done.stdout + done.stderr
     calls = (tmp_path / "calls.txt").read_text().splitlines()
-    assert len(calls) == 4
-    assert all(f"--dataset {dataset} " in c for c in calls[:3])
-    assert f"--splits {val} --pose_mode pnp" in calls[0]
-    assert f"--splits {noisy} --pose_mode pnp --box_noise 0.1" in calls[1]
-    assert "--splits test " in calls[2] and f"gdrnppdet-pbr_{dataset}-test_x.json" in calls[2]
-    assert calls[3] == f"bop fastposevitmo_{dataset}-test.csv"
+    if val is not None:
+        first = calls.pop(0)
+        assert f"--splits {val} --pose_mode pnp" in first and "--box_noise" not in first
+        assert f"--dataset {dataset} " in first
+    assert len(calls) == 3
+    assert all(f"--dataset {dataset} " in c for c in calls[:2])
+    assert f"--splits {noisy} --pose_mode pnp --box_noise 0.1" in calls[0]
+    assert "--splits test " in calls[1] and f"gdrnppdet-pbr_{dataset}-test_x.json" in calls[1]
+    assert calls[2] == f"bop fastposevitmo_{dataset}-test.csv"

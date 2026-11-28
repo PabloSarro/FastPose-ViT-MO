@@ -9,7 +9,9 @@
 #   CPUS=16 bash rcp/train.sh lmo-m18-dense-001 bash -c 'SPE=$((2 * 42208)) bash scripts/m18_dense.sh dense'
 # DATASET=lmo (default) | ycbv | tless (2026-11-28). SPE defaults to the 2x budget of the dataset
 # (LM-O 84,416; YCB-V 221,592; T-LESS 316,560 samples per epoch; 4x is twice that). YCB-V and
-# T-LESS have no real validation here: both validations (GT and noisy boxes) use val_pbr.
+# T-LESS have no real validation here: validation uses val_pbr. Their evaluation is slow, so by
+# default they skip the GT-box validation (user, 2026-11-28; GT_VAL=1 to add it): every pose mode
+# still gets the noisy-box validation and the test.
 #   CPUS=16 bash rcp/train.sh ycbv-m18-densex5-001 bash -c 'DATASET=ycbv bash scripts/m18_dense.sh densex5'
 # Variants (loss weights are untuned, TASKS.md M18.6 (c): run them in parallel, with seeds):
 #   dense     mask BCE weight 1, XYZ L1 weight 1
@@ -47,12 +49,13 @@ export PYTHONPATH=.
 EPOCHS=${EPOCHS:-150}
 DATASET=${DATASET:-lmo}
 case $DATASET in
-    lmo)   TRAIN_DS=LMO   X2=$((2 * 42208)); vals=(val_real val_pbr) noisy=val_real ;;
-    ycbv)  TRAIN_DS=YCBV  X2=221592;         vals=(val_pbr) noisy=val_pbr ;;
-    tless) TRAIN_DS=TLESS X2=316560;         vals=(val_pbr) noisy=val_pbr ;;
+    lmo)   TRAIN_DS=LMO   X2=$((2 * 42208)); vals=(val_real val_pbr) noisy=val_real gt_val=1 ;;
+    ycbv)  TRAIN_DS=YCBV  X2=221592;         vals=(val_pbr) noisy=val_pbr gt_val=0 ;;
+    tless) TRAIN_DS=TLESS X2=316560;         vals=(val_pbr) noisy=val_pbr gt_val=0 ;;
     *) echo "unknown dataset $DATASET"; exit 5 ;;
 esac
 SPE=${SPE:-$X2}
+GT_VAL=${GT_VAL:-$gt_val}
 DET=$(ls "$NAS_HOME"/datasets/bop_detections/default_task1/bop23_default_detections_for_task1/gdrnppdet-pbr/gdrnppdet-pbr_"$DATASET"-test_*.json)
 CSV=fastposevitmo_$DATASET-test.csv
 MODES=${MODES:-"dr pnp pnp_init dr_rot_pnp_t"}
@@ -121,7 +124,7 @@ EVAL=(.venv/bin/python src/bop_evaluate.py --dataset "$DATASET" --model_weights 
       --vit_model "$VIT" --depth_mode "$DEPTH" --object_conditioning "$COND" --dense_heads
       --dense_size "$DENSE")
 for mode in $MODES; do
-    if [[ ! -e $out/eval_val_$mode/DONE ]]; then
+    if (( GT_VAL )) && [[ ! -e $out/eval_val_$mode/DONE ]]; then
         echo "== $v: eval validation, GT boxes, $mode ($(date '+%F %T'))"
         "${EVAL[@]}" --splits "${vals[@]}" --pose_mode "$mode" --out_dir "$out/eval_val_$mode"
         .venv/bin/python scripts/val_score.py "$out/eval_val_$mode" > "$out/eval_val_$mode/val_score.txt"

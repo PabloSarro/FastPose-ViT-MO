@@ -191,6 +191,8 @@ the two modes that start from the regressed pose reach the PnP numbers (0.911 / 
 coordinate targets then follow the same convention on the symmetric objects (\cref{tab:cat_dense_modes}).
 Per-object heads together with the object token are worse than the token alone ($-0.004$ / $-0.003$ at
 $2\times$).
+Mask and coordinate maps of $128 \times 128$ instead of $64 \times 64$ pixels do not help the PnP pose either
+($-0.001$ / $+0.001$) and raise the time per test image from 126 to 195\,ms.
 For the dense network a larger training budget stops paying off early: PnP with \texttt{densex5} scores
 0.912 / 0.717, 0.913 / 0.721 and 0.912 / 0.723 at $2\times$, $4\times$ and $8\times$. At $8\times$ against
 $4\times$ validation does not improve ($-0.001$) and the test gain ($+0.002$) comes from one seed, so

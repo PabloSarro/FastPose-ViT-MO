@@ -287,6 +287,7 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \texttt{densex5ocmask} & occluded pixels removed from the mask target only & .908 / .913 & .910 & .710 / .717 & .714 & not adopted \\
     \texttt{densex5nosymrot} & rotation loss without the minimum over symmetries & .912 / .910 & .911 & .719 / .717 & .718 & not adopted for PnP (validation $-$.001, test $+$.002); the other PnP modes then match PnP (\cref{tab:cat_dense_modes}) \\
     \texttt{densex5both} & per-object heads and object token & .910 / .907 & .909 & .716 / .712 & .714 & not adopted ($-$.004 / $-$.003) \\
+    \texttt{densex5d128} & mask and coordinate maps of side 128 instead of 64 & .912 / .910 & .911 & .718 / .717 & .717 & not adopted (validation $-$.001, test $+$.001; 55\,\% more time per image) \\
     \bottomrule
   \end{tabular}
   \caption{\textbf{Settings of the multi-head network on LM-O} (PnP, ViT-B/384, 2$\times$ budget, two seeds; reference \texttt{densex5} PnP .912 / .717; \texttt{densex5real} is compared with the real-image direct-regression model on the test set).}
@@ -359,6 +360,10 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \texttt{densex5both} & direct regression & .892 / .885 & .889 & .691 / .684 & .687 \\
     \texttt{densex5both} & PnP from the regressed pose & .881 / .885 & .883 & .713 / .701 & .707 \\
     \texttt{densex5both} & regressed rotation + PnP translation & .835 / .833 & .834 & .704 / .678 & .691 \\
+    \midrule
+    \texttt{densex5d128} & direct regression & .890 / .893 & .891 & .689 / .693 & .691 \\
+    \texttt{densex5d128} & PnP from the regressed pose & .878 / .870 & .874 & .673 / .673 & .673 \\
+    \texttt{densex5d128} & regressed rotation + PnP translation & .844 / .839 & .842 & .638 / .639 & .639 \\
     \bottomrule
   \end{tabular}
   \caption{\textbf{The other three pose modes of the settings runs on LM-O} (ViT-B/384, 2$\times$ budget, two

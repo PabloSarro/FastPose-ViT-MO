@@ -45,6 +45,21 @@ Before resuming:
 - After the start, its `log.txt` must show `Resumed from ...: N epoch(s) done` with N as above.
 - Write the new job name in the "Resumed as" column.
 
+## Paused 2026-12-01 ~22:55 CET (user: only 1 seed of `densesymx5l` per dataset, results needed by 2026-12-08)
+
+The 8 transfer runs of 2026-11-29 (ViT-L/512, 4×, PBR only, 2 GPUs each; `scripts/m18_dense.sh` with `DATASET`) were cut to the two seed-a `densesymx5l` runs. These six were stopped, each right after an epoch checkpoint (at most 10 min of work lost); nothing was deleted. Time left = if it runs without interruption.
+
+| Variant | Dataset | Seed | Stopped job | Epochs saved | Time left | GPUs | Resumed as |
+|---|---|---|---|---|---|---|---|
+| `densesymx5l` (symmetric targets) | YCB-V | b | `ycbv-m18x4-densesymx5l2-001` | 23 | ~147 h | 2 | |
+| `densesymx5l` (symmetric targets) | T-LESS | b | `tless-m18x4-densesymx5l2-001` | 16 | ~218 h | 2 | |
+| `densex5l` (plain targets) | YCB-V | a | `ycbv-m18x4-densex5l-001` | 34 | ~133 h | 2 | |
+| `densex5l` (plain targets) | YCB-V | b | `ycbv-m18x4-densex5l2-001` | 31 | ~136 h | 2 | |
+| `densex5l` (plain targets) | T-LESS | a | `tless-m18x4-densex5l-001` | 13 | ~221 h | 2 | |
+| `densex5l` (plain targets) | T-LESS | b | `tless-m18x4-densex5l2-001` | 12 | ~222 h | 2 | |
+
+Resume with `GPUS=2 CPUS=16 MEMORY=96Gi bash rcp/train.sh <name>-002 bash scripts/resume_run.sh <stopped job>`. Since the launch the code changed only in `scripts/m18_dense.sh` (dataset option, `DENSE`, `GT_VAL`; training unchanged). Still running: `ycbv-m18x4-densesymx5l-001`, `tless-m18x4-densesymx5l-001`.
+
 ## Dropped (not to be resumed)
 
 | Variant | Change | Seed | Stopped job | Epochs saved | Why |

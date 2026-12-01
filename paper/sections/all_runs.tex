@@ -380,10 +380,10 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \toprule
     Run & Dataset & Val. a / b & Val. mean & Test a / b & Test mean & Outcome \\
     \midrule
-    \texttt{densesymx5l}, symmetric XYZ targets & YCB-V & -- / -- & -- & -- / -- & -- & \pending{running} \\
-    \texttt{densex5l}, plain XYZ targets & YCB-V & -- / -- & -- & -- / -- & -- & \pending{running} \\
-    \texttt{densesymx5l}, symmetric XYZ targets & T-LESS & -- / -- & -- & -- / -- & -- & \pending{running} \\
-    \texttt{densex5l}, plain XYZ targets & T-LESS & -- / -- & -- & -- / -- & -- & \pending{running} \\
+    \texttt{densesymx5l}, symmetric XYZ targets & YCB-V & -- / -- & -- & -- / -- & -- & \pending{seed a running; seed b paused at epoch 23} \\
+    \texttt{densex5l}, plain XYZ targets & YCB-V & -- / -- & -- & -- / -- & -- & \pending{paused at epoch 34 / 31 of 150} \\
+    \texttt{densesymx5l}, symmetric XYZ targets & T-LESS & -- / -- & -- & -- / -- & -- & \pending{seed a running; seed b paused at epoch 16} \\
+    \texttt{densex5l}, plain XYZ targets & T-LESS & -- / -- & -- & -- / -- & -- & \pending{paused at epoch 13 / 12 of 150} \\
     \bottomrule
   \end{tabular}
   \caption{\textbf{The multi-head network on YCB-V and T-LESS} (PBR only, ViT-L/16 at 512\,px, $4\times$ budget, two seeds, PnP on mask + XYZ; validation: noisy-box score on \texttt{val\_pbr}; test: BOP19 AR with the default detections).}

@@ -41,6 +41,9 @@
 #   densex5both  per-object heads AND the object class token (--object_conditioning both, as the M4
 #               both2x run): the pose and the dense outputs are then per object (2026-11-27)
 #   densex5d128  mask and XYZ maps of side 128 instead of 64 (--dense_size; 2026-11-28)
+#   densesymx5real / densesymx5lreal  the LM-O winner's targets (symmetric XYZ, weight 5) with PBR + real
+#               images, 25 % real per object (train_mix; T-LESS also --bop_real_background), ViT-B/384 /
+#               ViT-L/512 (user, 2026-12-02: PBR + real everywhere). Compare on test only (real val is biased).
 # Baseline for the DR head: tlwocc / tlwocc2 (same SPE); for the pose modes: DR of the same run.
 # Compare per pose mode with `scripts/val_score.py` on eval_val_<mode>, eval_valn_<mode>.
 set -euo pipefail
@@ -63,7 +66,7 @@ MODES=${MODES:-"dr pnp pnp_init dr_rot_pnp_t"}
 (( $# == 1 )) || { echo "usage: $0 VARIANT[2]"; exit 5; }
 VARIANTS=" dense densex5 densexl densesym densesymx5 densesymx5l densesymx5h densex5l densex10 densex5m05
 densex5m20 densex5m50 densex5r05 densex5r20 densex5j15 densex5op8 densex5obig densex5ocut
-densex5real densex5ochide densex5ocmask densex5nosymrot densex5both densex5d128 "
+densex5real densex5ochide densex5ocmask densex5nosymrot densex5both densex5d128 densesymx5real densesymx5lreal "
 VARIANTS=" $(echo $VARIANTS) "
 v=$1 base=$1 seed=0
 if [[ $VARIANTS != *" $v "* && $v == *2 ]]; then
@@ -96,10 +99,13 @@ case $base in
     densex5nosymrot) XYZ_W=5; extra=(--no-symmetric_rotation_loss) ;;
     densex5both) XYZ_W=5 COND=both ;;
     densex5d128) XYZ_W=5 DENSE=128 ;;
+    densesymx5real) XYZ_W=5; extra=(--dense_symmetric_xyz --bop_train_split train_mix --bop_real_fraction 0.25) ;;
+    densesymx5lreal) XYZ_W=5; VIT=vit_l_16_512
+                     extra=(--dense_symmetric_xyz --bop_train_split train_mix --bop_real_fraction 0.25) ;;
     *) echo "unknown variant $v"; exit 5 ;;
 esac
 # T-LESS real images have a black background (scripts/m17_real.sh).
-[[ $base == densex5real && $DATASET == tless ]] && extra+=(--bop_real_background)
+[[ $DATASET == tless && " ${extra[*]} " == *" train_mix "* ]] && extra+=(--bop_real_background)
 out=$RUN_DIR/$v
 mkdir -p "$out"
 NGPU=$(nvidia-smi -L | wc -l)

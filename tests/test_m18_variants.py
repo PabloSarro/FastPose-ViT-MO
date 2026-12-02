@@ -61,6 +61,8 @@ CHANGES = {
     "densex5nosymrot": {"symmetric_rotation_loss": False},
     "densex5both": {"object_conditioning": "both"},
     "densex5d128": {"dense_size": 128},
+    "densesymx5real": {"dense_symmetric_xyz": True, "bop_train_split": "train_mix", "bop_real_fraction": 0.25},
+    "densesymx5lreal": {"dense_symmetric_xyz": True, "bop_train_split": "train_mix", "bop_real_fraction": 0.25, "vit_model": "vit_l_16_512"},
 }
 
 
@@ -127,10 +129,18 @@ def test_dataset_sets_training_data_and_budget(tmp_path, dataset, train_name, bu
     assert args.vit_model == "vit_l_16_512" and args.dense_symmetric_xyz
 
 
-def test_tless_real_images_get_a_background(tmp_path):
-    done, args = train_args(tmp_path, "densex5real", "tless")
+@pytest.mark.parametrize("variant", ["densex5real", "densesymx5real", "densesymx5lreal"])
+def test_tless_real_images_get_a_background(tmp_path, variant):
+    done, args = train_args(tmp_path, variant, "tless")
     assert done.returncode == 0, done.stdout + done.stderr
-    assert args.bop_real_background
+    assert args.bop_real_background and args.bop_train_split == "train_mix"
+
+
+@pytest.mark.parametrize("dataset", ["lmo", "ycbv", "tless"])
+def test_no_background_without_real_images(tmp_path, dataset):
+    done, args = train_args(tmp_path, "densesymx5l", dataset)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert not args.bop_real_background and args.bop_train_split == "train"
 
 
 def test_unknown_dataset_is_refused(tmp_path):

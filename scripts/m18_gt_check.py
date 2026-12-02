@@ -32,6 +32,7 @@ def main() -> None:
     parser.add_argument("--n", type=int, default=600, help="instances, spread over the objects")
     parser.add_argument("--size", type=int, default=64, help="--dense_size")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--real_only", action="store_true", help="only the real-image rows of a train_mix split (source > 0)")
     args = parser.parse_args()
 
     data = BOPDataset(args.dataset, args.split, img_size=384, augment=False, dense_size=args.size)
@@ -43,9 +44,10 @@ def main() -> None:
                               for k in range(1, R_sym.shape[1])) for o in range(len(obj_ids))])
     rng = np.random.default_rng(args.seed)
     obj = np.asarray(data.index["obj_idx"])
+    keep = np.asarray(data.index["source"]) > 0 if args.real_only else np.ones(len(obj), dtype=bool)
     per_object = max(1, args.n // len(obj_ids))
-    rows = np.concatenate([rng.choice(np.flatnonzero(obj == o), min(per_object, int((obj == o).sum())),
-                                      replace=False) for o in range(len(obj_ids)) if (obj == o).any()])
+    rows = np.concatenate([rng.choice(np.flatnonzero((obj == o) & keep), min(per_object, int(((obj == o) & keep).sum())),
+                                      replace=False) for o in range(len(obj_ids)) if ((obj == o) & keep).any()])
     results = {"gt": [], "sym": []}
     for row in rows:
         sample = data[int(row)]
@@ -69,7 +71,7 @@ def main() -> None:
                 results[name].append((o, np.inf, np.inf, len(corr)))
                 continue
             results[name].append((o, angle_deg(pose[0], R_ref), float(np.linalg.norm(pose[1] - t_ref)), len(corr)))
-    out = {"dataset": args.dataset, "split": args.split, "size": args.size,
+    out = {"dataset": args.dataset, "split": args.split, "real_only": args.real_only, "rows_checked": int(len(rows)), "size": args.size,
            "objects": len(obj_ids), "symmetric_objects": int((n_sym > 1).sum())}
     for name, values in results.items():
         if not values:

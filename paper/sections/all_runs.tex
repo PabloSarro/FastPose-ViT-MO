@@ -385,6 +385,9 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \texttt{densesymx5l}, symmetric XYZ targets & T-LESS & -- / -- & -- & -- / -- & -- & \pending{seed a running; seed b paused at epoch 16} \\
     \texttt{densex5l}, plain XYZ targets & T-LESS & -- / -- & -- & -- / -- & -- & \pending{paused at epoch 13 / 12 of 150} \\
     \texttt{densesymx5}, symmetric XYZ targets, ViT-B/384 & T-LESS & -- / -- & -- & -- / -- & -- & \pending{running, seed a only} \\
+    \texttt{densesymx5real}, ViT-B/384, $2\times$, PBR + real & YCB-V & -- / -- & -- & -- / -- & -- & \pending{running, seed a only} \\
+    \texttt{densesymx5real}, ViT-B/384, $2\times$, PBR + real & T-LESS & -- / -- & -- & -- / -- & -- & \pending{running, seed a only} \\
+    \texttt{densesymx5lreal}, ViT-L/512, $4\times$, PBR + real & LM-O & -- / -- & -- & -- / -- & -- & \pending{running, seed a only} \\
     \bottomrule
   \end{tabular}
   \caption{\textbf{The multi-head network on YCB-V and T-LESS} (PBR only, ViT-L/16 at 512\,px, $4\times$ budget, two seeds, PnP on mask + XYZ; validation: noisy-box score on \texttt{val\_pbr}; test: BOP19 AR with the default detections).}

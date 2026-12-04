@@ -1122,7 +1122,7 @@ time). Our errors are mostly in depth (VSD / MSSD) and on heavily occluded objec
   - [x] C5 paper: RGB-D block in the LM-O and YCB-V tables, paragraph in §4.2, supplementary S9.
   - [x] C6 T-LESS RGB-D (2026-11-15, `$NAS_HOME/results/m11/rgbd_splat/tless_tok4x{,2}`): **AR 0.858 / 0.859** (VSD 0.789 / 0.790, MSSD 0.853 / 0.854, MSPD 0.931 / 0.933) from RGB 0.762 / 0.762, median shift −11 / −12 mm, 3.2 ms per image.
   - [x] C7 YCB-V RGB-D with our own detector (2026-11-16, `$NAS_HOME/results/m11/rgbd_splat/ycbv_ownsmall`, pose model `tok4x2`): **AR 0.827** (VSD 0.773, MSSD 0.885, MSPD 0.822) from RGB 0.681 (default detections: 0.702 → 0.851), median shift −21 mm, 3.4 ms per image for the correction.
-  - [ ] C8 RGB-D for the final M11 models (after phase A / B).
+  - [~] C8 RGB-D for the final M11 models (after phase A / B). **2026-12-04 (§9): depth correction on the dense poses done for LM-O (PBR only, PBR + real) and YCB-V / T-LESS PBR + real; the PBR-only dense YCB-V / T-LESS poses and LM-O `densesymx5lreal` to come.**
   - [ ] C9 optional: RGB-D latency vs number of objects in `optimization/bop_latency.py` (today: mean per
     image over the test set).
 - [x] ~~Final: combine the phase A / B winners into new 4× runs (LM-O ~34 h, YCB-V ~58 h), then
@@ -1519,11 +1519,18 @@ prefixes follow the milestone number (m12–m14 were used by audit / M11 jobs).
 | 2026-12-03 | M17 `ycbv-m18x2-densesymx5real-001` (**PBR + real**) | YCB-V | ViT-B/384, dense heads, symmetric XYZ, weight 5, 25 % `train_real`, 2×, seed a | PnP: noisy `val_pbr` 0.8571, test AR **0.8298** (VSD 0.7654, MSSD 0.8418, MSPD 0.8822); DR 0.8401 / 0.8072; `pnp_init` 0.8645 / 0.8314; `dr_rot_pnp_t` 0.8483 / 0.8185 | One seed. +0.066 test over direct regression with real images (0.7641, older recipe). Best YCB-V result so far |
 | 2026-12-04 | M17 `tless-m18x2-densesymx5real-001` (**PBR + real**) | T-LESS | ViT-B/384, dense heads, symmetric XYZ, weight 5, 25 % real (`--bop_real_background`), 2×, seed a | PnP: noisy `val_pbr` 0.9017, test AR **0.8140** (VSD 0.7264, MSSD 0.7844, MSPD 0.9312); DR 0.8736 / 0.7871; `pnp_init` 0.9035 / 0.8145; `dr_rot_pnp_t` 0.8939 / 0.8023. 9 of 6,423 targets without a detection (they get a 10 km placeholder, which dominates the mean translation error in the tables) | One seed. +0.037 test over direct regression with real images (0.7765). Best T-LESS result with real images |
 | 2026-12-04 | M18.7 ensembles `results/m18_ensemble/mixed/*Hsym*`, `*_H_L_*`, `*_all4_HL_*` (`scripts/m18_ensembles.py`, log `run_20261204_vith.log`) | LM-O | evaluation only, with `densesymx5h` 4×; reference the `densesymx5l` seed pair averaged 0.9200 / 0.7323. Noisy validation / test AR | ViT-H pair averaged 0.9189 / 0.7327, pooled 0.9190 / 0.7324; ViT-H + ViT-L averaged (a,a),(b,b) 0.9198 / 0.7323, pooled 0.9169 / 0.7314 (pair means); four models (2 H + 2 L) averaged 0.9194 / 0.7328, pooled 0.9186 / 0.7335. **None better on both: the ViT-L seed pair stays** |
+| 2026-12-04 | M11 C8 / M20 depth correction of the dense PnP poses, `results/m18_rgbd/` (`scripts/m11_rgbd.sh`, in `dev`) | LM-O, YCB-V, T-LESS test (default detections) | evaluation only, **RGB-D category** | Official AR RGB → RGB-D: LM-O `densesymx5l` (PBR only) a 0.7320 → 0.7757, b 0.7310 → 0.7746 (mean **0.7752**; VSD / MSSD / MSPD 0.622 / 0.811 / 0.893); its seed pair averaged 0.7323 → **0.7763**; LM-O `densex5real` (PBR + real) 0.7548 / 0.7508 → 0.7746 / 0.7733 (mean 0.7740); YCB-V `densesymx5real` (PBR + real) 0.8298 → **0.8736** (0.824 / 0.914 / 0.883); T-LESS `densesymx5real` (PBR + real) 0.8140 → **0.8557** (0.790 / 0.849 / 0.928). Median absolute shift 6 to 11 mm; 3.4 to 5.3 ms per image | +0.021 to +0.044 (direct-regression poses gained +0.08 to +0.15). Against the older RGB-D (PBR only): LM-O +0.025; T-LESS with real images 0.856 is below the old PBR-only 0.859; YCB-V 0.874 vs 0.850 is not the same category of training data |
 (Paths relative to `$NAS_HOME`.)
 
 ---
 
 ## 10. Next session: start here
+
+**Update 2026-12-04 19:15 CET (user: be restrictive, no new training jobs and nothing that needs extra GPUs; we hold 15 GPUs against a quota of 3).**
+- Done 19:30 (§9), except T-LESS `densesymx5` x4: depth correction (RGB-D category) of the dense PnP test poses, `scripts/m11_rgbd.sh` with `OUT=$NAS_HOME/results/m18_rgbd` (LM-O `densesymx5l` a / b / seed average, `densex5real` a / b, YCB-V and T-LESS `densesymx5real`; then T-LESS `densesymx5` x4 when its test poses exist). Record in §9, `RESULTS.md` and the paper.
+- Tonight: record the T-LESS ViT-B x4 test (`tless-m18x4-densesymx5-001`) and stop the job.
+- **Mon 12-07:** if `ycbv-m18x4-densesymx5l-002` is still training, score its latest checkpoint in `dev` (`$NAS_HOME/results/claude_tools/eval_partial.sh`), labelled provisional.
+- Not now (user): second seeds of the PBR + real runs (decide after the ViT-L runs finish), a copy of the YCB-V job, a YCB-V ViT-B PBR-only run.
 
 **Update 2026-12-04 18:40 CET (replaces the job list below).**
 - **Finished, recorded (§9) and jobs stopped:** ViT-H dense (`lmo-m18x4-densesymx5h{,2}-001`: .9182 / .7319, not adopted, ViT-L stays), YCB-V and T-LESS PBR + real (`{ycbv,tless}-m18x2-densesymx5real-001`: test .8298 / .8140).

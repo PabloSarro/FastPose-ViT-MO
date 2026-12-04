@@ -266,6 +266,11 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     LM-O RGB-D depth correction & \texttt{tok4x} poses + test depth & -- / -- & -- & .750 / -- & .750 & separate category \\
     YCB-V RGB-D depth correction &  & -- / -- & -- & .854 / -- & .854 & separate category \\
     T-LESS RGB-D depth correction & RGB 0.762 / 0.762 & -- / -- & -- & .858 / .859 & .859 & separate category \\
+    LM-O RGB-D, \texttt{densesymx5l} PnP (PBR only) & RGB .732 / .731 & -- / -- & -- & .776 / .775 & .775 & separate category \\
+    LM-O RGB-D, \texttt{densesymx5l} seed pair averaged & RGB .732 & -- / -- & -- & .776 / -- & .776 & separate category, best LM-O \\
+    LM-O RGB-D, \texttt{densex5real} PnP (PBR + real) & RGB .755 / .751 & -- / -- & -- & .775 / .773 & .774 & separate category \\
+    YCB-V RGB-D, \texttt{densesymx5real} PnP (PBR + real) & RGB .830 & -- / -- & -- & .874 / -- & .874 & separate category, one seed \\
+    T-LESS RGB-D, \texttt{densesymx5real} PnP (PBR + real) & RGB .814 & -- / -- & -- & .856 / -- & .856 & separate category, one seed \\
     LM-O own detector (small) & default detections 0.668 & -- / -- & -- & .654 / .656 & .655 & not adopted \\
     YCB-V own detector (small) & default 0.702 & -- / -- & -- & .681 / -- & .681 & not adopted \\
     \bottomrule

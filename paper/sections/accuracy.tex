@@ -221,6 +221,18 @@ occluders.
 \todo{Describe the decoder (\texttt{DenseHead}), the targets (depth + ground-truth pose + visible
 mask, normalised by the model box), the losses and the symmetric-object handling; time and fallback columns.}
 
+\subsection{Depth Correction of the Dense Poses (RGB-D Category)}
+\label{sec:acc:depth}
+The depth correction of the RGB-D results (the object is moved along its viewing ray by the median
+difference between the measured and the predicted depth; rotation unchanged) also applies to the poses
+of the multi-head network. With the default detections it raises LM-O from 0.732 to 0.775 for the
+ViT-L/512 model trained on PBR only (two seeds; 0.776 for their averaged poses) and from 0.753 to 0.774
+for the ViT-B/384 model trained with real images, YCB-V from 0.830 to 0.874 and T-LESS from 0.814 to
+0.856 (both with real images, one seed), at 3 to 5\,ms per image (\cref{tab:cat_other}). The gains
+($+0.021$ to $+0.044$) are smaller than on the direct-regression poses ($+0.08$ to $+0.15$), whose
+distance error was larger.
+\todo{Add the PBR-only dense T-LESS and YCB-V results; merge with the RGB-D block of the main paper.}
+
 \subsection{Render-and-Compare Refinement}
 \label{sec:acc:refine}
 \begin{table}[t]

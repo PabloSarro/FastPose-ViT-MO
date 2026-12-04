@@ -257,6 +257,12 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     Four ViT-L dense models, pose average, 4$\times$ & 2 settings, 2 seeds & .920 / -- & .920 & .733 / -- & .733 & highest score, tie with the seed pair \\
     \texttt{densex5l} + \texttt{densex5}, pooled, 4$\times$ & pairs a, b & .915 / .920 & .918 & .728 / .729 & .728 & not adopted \\
     \texttt{densex5l} + \texttt{densex5}, pose average, 4$\times$ & pairs a, b & .915 / .920 & .917 & .726 / .728 & .727 & not adopted \\
+    \texttt{densesymx5h} two seeds, pose average, 4$\times$ & single .918 / .732 & .919 / -- & .919 & .733 / -- & .733 & not adopted (validation below the ViT-L pair) \\
+    \texttt{densesymx5h} two seeds, pooled, 4$\times$ & single .918 / .732 & .919 / -- & .919 & .732 / -- & .732 & not adopted (validation below the ViT-L pair) \\
+    \texttt{densesymx5h} + \texttt{densesymx5l}, pose average, 4$\times$ & pairs a, b & .920 / .920 & .920 & .732 / .732 & .732 & tie with the ViT-L pair, costlier \\
+    \texttt{densesymx5h} + \texttt{densesymx5l}, pooled, 4$\times$ & pairs a, b & .915 / .918 & .917 & .731 / .732 & .731 & not adopted \\
+    Two ViT-H and two ViT-L dense models, pose average, 4$\times$ & 2 sizes, 2 seeds & .919 / -- & .919 & .733 / -- & .733 & not adopted (validation below the ViT-L pair) \\
+    Two ViT-H and two ViT-L dense models, pooled, 4$\times$ & 2 sizes, 2 seeds & .919 / -- & .919 & .734 / -- & .734 & highest test; not adopted (validation lower) \\
     LM-O RGB-D depth correction & \texttt{tok4x} poses + test depth & -- / -- & -- & .750 / -- & .750 & separate category \\
     YCB-V RGB-D depth correction &  & -- / -- & -- & .854 / -- & .854 & separate category \\
     T-LESS RGB-D depth correction & RGB 0.762 / 0.762 & -- / -- & -- & .858 / .859 & .859 & separate category \\

@@ -134,6 +134,9 @@ real images and $+0.036$ over the same network trained on PBR only.
 On the other two datasets the multi-head network with real images (ViT-B/384, symmetric coordinate targets,
 $2\times$, one seed) reaches 0.830 on YCB-V and 0.814 on T-LESS, $+0.066$ and $+0.037$ over direct regression
 with real images (\cref{tab:cat_transfer}).
+Trained on PBR only with twice that budget ($4\times$, one seed), the same ViT-B/384 network reaches 0.843
+on T-LESS, $+0.080$ over direct regression on PBR only (0.763, $2\times$) and above the 0.814 of the real-trained
+model. The two budgets differ, so the last comparison does not measure what the real images contribute.
 
 \subsection{Dense Heads and PnP}
 \label{sec:acc:dense}
@@ -230,8 +233,9 @@ ViT-L/512 model trained on PBR only (two seeds; 0.776 for their averaged poses) 
 for the ViT-B/384 model trained with real images, YCB-V from 0.830 to 0.874 and T-LESS from 0.814 to
 0.856 (both with real images, one seed), at 3 to 5\,ms per image (\cref{tab:cat_other}). The gains
 ($+0.021$ to $+0.044$) are smaller than on the direct-regression poses ($+0.08$ to $+0.15$), whose
-distance error was larger.
-\todo{Add the PBR-only dense T-LESS and YCB-V results; merge with the RGB-D block of the main paper.}
+distance error was larger. The T-LESS model trained on PBR only at $4\times$ goes from 0.843 to 0.868
+(one seed), above the 0.859 of the earlier PBR-only RGB-D result on direct-regression poses.
+\todo{Add the PBR-only dense YCB-V result; merge with the RGB-D block of the main paper.}
 
 \subsection{Render-and-Compare Refinement}
 \label{sec:acc:refine}

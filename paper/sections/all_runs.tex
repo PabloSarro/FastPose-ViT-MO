@@ -271,6 +271,7 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     LM-O RGB-D, \texttt{densex5real} PnP (PBR + real) & RGB .755 / .751 & -- / -- & -- & .775 / .773 & .774 & separate category \\
     YCB-V RGB-D, \texttt{densesymx5real} PnP (PBR + real) & RGB .830 & -- / -- & -- & .874 / -- & .874 & separate category, one seed \\
     T-LESS RGB-D, \texttt{densesymx5real} PnP (PBR + real) & RGB .814 & -- / -- & -- & .856 / -- & .856 & separate category, one seed \\
+    T-LESS RGB-D, \texttt{densesymx5} $4\times$ PnP (PBR only) & RGB .843 & -- / -- & -- & .868 / -- & .868 & separate category, best T-LESS (one seed) \\
     LM-O own detector (small) & default detections 0.668 & -- / -- & -- & .654 / .656 & .655 & not adopted \\
     YCB-V own detector (small) & default 0.702 & -- / -- & -- & .681 / -- & .681 & not adopted \\
     \bottomrule
@@ -398,12 +399,15 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \texttt{densex5l}, plain XYZ targets & YCB-V & -- / -- & -- & -- / -- & -- & \pending{paused at epoch 34 / 31 of 150} \\
     \texttt{densesymx5l}, symmetric XYZ targets & T-LESS & -- / -- & -- & -- / -- & -- & \pending{seed a running; seed b paused at epoch 16} \\
     \texttt{densex5l}, plain XYZ targets & T-LESS & -- / -- & -- & -- / -- & -- & \pending{paused at epoch 13 / 12 of 150} \\
-    \texttt{densesymx5}, symmetric XYZ targets, ViT-B/384 & T-LESS & -- / -- & -- & -- / -- & -- & \pending{running, seed a only} \\
+    \texttt{densesymx5}, ViT-B/384, $4\times$, PBR only: PnP & T-LESS & .932 / -- & .932 & .843 / -- & .843 & best T-LESS RGB result so far (one seed) \\
+    \quad direct regression & T-LESS & .910 / -- & .910 & .790 / -- & .790 & below its PnP \\
+    \quad PnP from the regressed pose & T-LESS & .933 / -- & .933 & .843 / -- & .843 & about equal to PnP \\
+    \quad regressed rotation + PnP translation & T-LESS & .928 / -- & .928 & .839 / -- & .839 & below its PnP \\
     \texttt{densesymx5real}, ViT-B/384, $2\times$, PBR + real: PnP & YCB-V & .857 / -- & .857 & .830 / -- & .830 & PBR + real category, best so far (one seed) \\
     \quad direct regression & YCB-V & .840 / -- & .840 & .807 / -- & .807 & below its PnP \\
     \quad PnP from the regressed pose & YCB-V & .865 / -- & .865 & .831 / -- & .831 & about equal to PnP \\
     \quad regressed rotation + PnP translation & YCB-V & .848 / -- & .848 & .819 / -- & .819 & below its PnP \\
-    \texttt{densesymx5real}, ViT-B/384, $2\times$, PBR + real: PnP & T-LESS & .902 / -- & .902 & .814 / -- & .814 & PBR + real category, best so far (one seed) \\
+    \texttt{densesymx5real}, ViT-B/384, $2\times$, PBR + real: PnP & T-LESS & .902 / -- & .902 & .814 / -- & .814 & PBR + real, below the PBR-only $4\times$ row (one seed) \\
     \quad direct regression & T-LESS & .874 / -- & .874 & .787 / -- & .787 & below its PnP \\
     \quad PnP from the regressed pose & T-LESS & .904 / -- & .904 & .815 / -- & .815 & about equal to PnP \\
     \quad regressed rotation + PnP translation & T-LESS & .894 / -- & .894 & .802 / -- & .802 & below its PnP \\

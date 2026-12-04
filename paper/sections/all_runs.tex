@@ -166,7 +166,10 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \texttt{densex5l} & direct regression & .894 / .897 & .895 & .704 / .707 & .706 & direct, better than baseline \\
     \texttt{densex5l} & PnP from the regressed pose & .884 / .879 & .882 & .681 / .683 & .682 & not adopted \\
     \texttt{densex5l} & regressed rotation + PnP translation & .808 / .845 & .826 & .636 / .639 & .638 & not adopted \\
-    \texttt{densesymx5h} & PnP, ViT-H/518, symmetric XYZ & -- / -- & -- & -- / -- & -- & \pending{running} \\
+    \texttt{densesymx5h} & PnP, ViT-H/518, symmetric XYZ & .918 / .919 & .918 & .732 / .732 & .732 & not adopted over \texttt{densesymx5l} ($-$.001 / $+$.000), slower \\
+    \texttt{densesymx5h} & direct regression & .897 / .892 & .895 & .708 / .707 & .708 & direct, better than baseline \\
+    \texttt{densesymx5h} & PnP from the regressed pose & .918 / .919 & .919 & .733 / .732 & .732 & equal to its PnP \\
+    \texttt{densesymx5h} & regressed rotation + PnP translation & .921 / .920 & .921 & .729 / .729 & .729 & not adopted (test below PnP) \\
     \midrule
     \texttt{densex5} 8$\times$ & PnP, XYZ weight 5, 8$\times$ & .911 / .913 & .912 & .721 / .725 & .723 & not adopted over 4$\times$ (validation $-$.001, test $+$.002) \\
     \texttt{densex5} 8$\times$ & direct regression & .890 / .894 & .892 & .698 / .699 & .698 & direct, better than baseline \\
@@ -385,12 +388,18 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \texttt{densesymx5l}, symmetric XYZ targets & T-LESS & -- / -- & -- & -- / -- & -- & \pending{seed a running; seed b paused at epoch 16} \\
     \texttt{densex5l}, plain XYZ targets & T-LESS & -- / -- & -- & -- / -- & -- & \pending{paused at epoch 13 / 12 of 150} \\
     \texttt{densesymx5}, symmetric XYZ targets, ViT-B/384 & T-LESS & -- / -- & -- & -- / -- & -- & \pending{running, seed a only} \\
-    \texttt{densesymx5real}, ViT-B/384, $2\times$, PBR + real & YCB-V & -- / -- & -- & -- / -- & -- & \pending{running, seed a only} \\
-    \texttt{densesymx5real}, ViT-B/384, $2\times$, PBR + real & T-LESS & -- / -- & -- & -- / -- & -- & \pending{running, seed a only} \\
+    \texttt{densesymx5real}, ViT-B/384, $2\times$, PBR + real: PnP & YCB-V & .857 / -- & .857 & .830 / -- & .830 & PBR + real category, best so far (one seed) \\
+    \quad direct regression & YCB-V & .840 / -- & .840 & .807 / -- & .807 & below its PnP \\
+    \quad PnP from the regressed pose & YCB-V & .865 / -- & .865 & .831 / -- & .831 & about equal to PnP \\
+    \quad regressed rotation + PnP translation & YCB-V & .848 / -- & .848 & .819 / -- & .819 & below its PnP \\
+    \texttt{densesymx5real}, ViT-B/384, $2\times$, PBR + real: PnP & T-LESS & .902 / -- & .902 & .814 / -- & .814 & PBR + real category, best so far (one seed) \\
+    \quad direct regression & T-LESS & .874 / -- & .874 & .787 / -- & .787 & below its PnP \\
+    \quad PnP from the regressed pose & T-LESS & .904 / -- & .904 & .815 / -- & .815 & about equal to PnP \\
+    \quad regressed rotation + PnP translation & T-LESS & .894 / -- & .894 & .802 / -- & .802 & below its PnP \\
     \texttt{densesymx5lreal}, ViT-L/512, $4\times$, PBR + real & LM-O & -- / -- & -- & -- / -- & -- & \pending{running, seed a only} \\
     \bottomrule
   \end{tabular}
-  \caption{\textbf{The multi-head network on YCB-V and T-LESS} (PBR only, ViT-L/16 at 512\,px, $4\times$ budget, two seeds, PnP on mask + XYZ; validation: noisy-box score on \texttt{val\_pbr}; test: BOP19 AR with the default detections).}
+  \caption{\textbf{The multi-head network on YCB-V and T-LESS, and the runs with real images} (unless noted: PBR only, ViT-L/16 at 512\,px, $4\times$ budget, PnP on mask + XYZ; validation: noisy-box score on \texttt{val\_pbr}; test: BOP19 AR with the default detections).}
   \label{tab:cat_transfer}
 \end{table*}
 

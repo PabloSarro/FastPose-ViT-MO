@@ -131,6 +131,9 @@ LM-O. On YCB-V the validation videos are held out entirely, so the validation ga
 leaderboard and are reported as such. The multi-head network of \cref{sec:acc:dense} trained with the
 same LM-O real images (PnP, $2\times$) reaches 0.753 test AR: $+0.072$ over direct regression with
 real images and $+0.036$ over the same network trained on PBR only.
+On the other two datasets the multi-head network with real images (ViT-B/384, symmetric coordinate targets,
+$2\times$, one seed) reaches 0.830 on YCB-V and 0.814 on T-LESS, $+0.066$ and $+0.037$ over direct regression
+with real images (\cref{tab:cat_transfer}).
 
 \subsection{Dense Heads and PnP}
 \label{sec:acc:dense}
@@ -179,7 +182,10 @@ far (\cref{tab:cat_dense4x}). Without the symmetric coordinate targets the same 
 (0.919 / 0.730, $-0.000$ / $-0.001$), and its two modes that start from the regressed pose fail on the symmetric
 objects (0.826 to 0.882 validation, 0.638 to 0.682 test), so the symmetric targets are kept.
 The regression head of the symmetric model alone (0.897 / 0.705) is above direct regression with
-ViT-H/518 on the test set (0.700) at the same budget. At $2\times$, an XYZ loss weight of 10 and three
+ViT-H/518 on the test set (0.700) at the same budget. ViT-H/14 at 518\,px in place of ViT-L does not add to this: it reaches 0.918 validation and 0.732 test AR
+(two seeds, $-0.001$ / $+0.000$ against ViT-L) and takes 223 instead of 157\,ms per test image, so ViT-L stays
+(\cref{tab:cat_dense4x}).
+At $2\times$, an XYZ loss weight of 10 and three
 stronger occlusion augmentations (more frequent, larger, or with pasted pixels of other objects) do
 not improve on \texttt{densex5} (\cref{tab:cat_dense_settings}).
 Nor do other loss weights: mask weights of 0.5, 2 and 5 and a rotation weight of 0.5 stay within $0.003$ of

@@ -61,6 +61,8 @@ MODELS = {
     "Lsymb4": {"dir": "lmo-m18x4-densesymx5l2-001/densesymx5l2", "dense": True, "vit": "vit_l_16_512"},
     "Lnsa4": {"dir": "lmo-m18x4-densex5l-001/densex5l", "dense": True, "vit": "vit_l_16_512"},
     "Lnsb4": {"dir": "lmo-m18x4-densex5l2-001/densex5l2", "dense": True, "vit": "vit_l_16_512"},
+    "Hsyma4": {"dir": "lmo-m18x4-densesymx5h-001/densesymx5h", "dense": True, "vit": "vit_h_14_518"},
+    "Hsymb4": {"dir": "lmo-m18x4-densesymx5h2-001/densesymx5h2", "dense": True, "vit": "vit_h_14_518"},
     "La4": {"dir": "lmo-m15x4-vitl512-001/vitl512", "dense": False, "vit": "vit_l_16_512"},
     "Lb4": {"dir": "lmo-m15x4-vitl5122-001/vitl5122", "dense": False, "vit": "vit_l_16_512"},
     "Ha2": {"dir": "lmo-m15-vith518-001/vith518", "dense": False, "vit": "vit_h_14_518"},
@@ -100,6 +102,15 @@ ENSEMBLES = {
     "pool_L_B_ns_x4_b": {"mode": "pool", "members": ["Lnsb4", "dx5b4"]},
     "avg_L_B_ns_x4_a": {"mode": "average", "members": ["Lnsa4", "dx5a4"]},
     "avg_L_B_ns_x4_b": {"mode": "average", "members": ["Lnsb4", "dx5b4"]},
+    # 2026-12-04: with densesymx5h (ViT-H, symmetric XYZ targets, as densesymx5l)
+    "avg_seeds_Hsym_x4": {"mode": "average", "members": ["Hsyma4", "Hsymb4"]},
+    "pool_seeds_Hsym_x4": {"mode": "pool", "members": ["Hsyma4", "Hsymb4"]},
+    "avg_H_L_sym_x4_a": {"mode": "average", "members": ["Hsyma4", "Lsyma4"]},
+    "avg_H_L_sym_x4_b": {"mode": "average", "members": ["Hsymb4", "Lsymb4"]},
+    "pool_H_L_sym_x4_a": {"mode": "pool", "members": ["Hsyma4", "Lsyma4"]},
+    "pool_H_L_sym_x4_b": {"mode": "pool", "members": ["Hsymb4", "Lsymb4"]},
+    "avg_all4_HL_sym_x4": {"mode": "average", "members": ["Hsyma4", "Hsymb4", "Lsyma4", "Lsymb4"]},
+    "pool_all4_HL_sym_x4": {"mode": "pool", "members": ["Hsyma4", "Hsymb4", "Lsyma4", "Lsymb4"]},
 }
 
 

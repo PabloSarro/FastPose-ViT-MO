@@ -411,10 +411,13 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \quad direct regression & T-LESS & .874 / -- & .874 & .787 / -- & .787 & below its PnP \\
     \quad PnP from the regressed pose & T-LESS & .904 / -- & .904 & .815 / -- & .815 & about equal to PnP \\
     \quad regressed rotation + PnP translation & T-LESS & .894 / -- & .894 & .802 / -- & .802 & below its PnP \\
-    \texttt{densesymx5lreal}, ViT-L/512, $4\times$, PBR + real & LM-O & -- / -- & -- & -- / -- & -- & \pending{running, seed a only} \\
+    \texttt{densesymx5lreal}, ViT-L/512, $4\times$, PBR + real: PnP & LM-O & .993 / -- & .993 & .767 / -- & .767 & PBR + real category, best LM-O test so far (one seed) \\
+    \quad direct regression & LM-O & .988 / -- & .988 & .721 / -- & .721 & below its PnP \\
+    \quad PnP from the regressed pose & LM-O & .993 / -- & .993 & .767 / -- & .767 & about equal to PnP \\
+    \quad regressed rotation + PnP translation & LM-O & .993 / -- & .993 & .762 / -- & .762 & below its PnP on test \\
     \bottomrule
   \end{tabular}
-  \caption{\textbf{The multi-head network on YCB-V and T-LESS, and the runs with real images} (unless noted: PBR only, ViT-L/16 at 512\,px, $4\times$ budget, PnP on mask + XYZ; validation: noisy-box score on \texttt{val\_pbr}; test: BOP19 AR with the default detections).}
+  \caption{\textbf{The multi-head network on YCB-V and T-LESS, and the runs with real images} (unless noted: PBR only, ViT-L/16 at 512\,px, $4\times$ budget, PnP on mask + XYZ; validation: noisy-box score on \texttt{val\_pbr}, for LM-O on the real validation images, where real training views nearby inflate it; test: BOP19 AR with the default detections).}
   \label{tab:cat_transfer}
 \end{table*}
 

@@ -131,6 +131,8 @@ LM-O. On YCB-V the validation videos are held out entirely, so the validation ga
 leaderboard and are reported as such. The multi-head network of \cref{sec:acc:dense} trained with the
 same LM-O real images (PnP, $2\times$) reaches 0.753 test AR: $+0.072$ over direct regression with
 real images and $+0.036$ over the same network trained on PBR only.
+The ViT-L/512 network with symmetric coordinate targets ($4\times$, one seed) reaches 0.767 with these real images,
+$+0.036$ over its PBR-only version (0.732, two seeds; \cref{tab:cat_transfer}).
 On the other two datasets the multi-head network with real images (ViT-B/384, symmetric coordinate targets,
 $2\times$, one seed) reaches 0.830 on YCB-V and 0.814 on T-LESS, $+0.066$ and $+0.037$ over direct regression
 with real images (\cref{tab:cat_transfer}).

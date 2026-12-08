@@ -1524,17 +1524,22 @@ prefixes follow the milestone number (m12–m14 were used by audit / M11 jobs).
 | 2026-12-04 | M11 C8 depth correction, `results/m18_rgbd/tless_densesymx5_x4_a/` (in `dev`) | T-LESS test | evaluation only, **RGB-D category**: PnP poses of `tless-m18x4-densesymx5-001` | Official AR 0.8427 → **0.8676** (VSD 0.8019, MSSD 0.8603, MSPD 0.9407); median absolute shift 7 mm; 3.5 ms per image | +0.025; +0.009 over the older PBR-only RGB-D (0.859) |
 | 2026-12-07 | M17 `lmo-m18x4-densesymx5lreal-002` (**PBR + real**) | LM-O | ViT-L/512, dense heads, symmetric XYZ, XYZ weight 5, 25 % real LM images, 4×, seed a | PnP: noisy validation 0.9926 (inflated: real training views nearby), test AR **0.7671** (VSD 0.6110, MSSD 0.7924, MSPD 0.8978, 167 ms per image); DR 0.9883 / 0.7213; `pnp_init` 0.9926 / 0.7674; `dr_rot_pnp_t` 0.9925 / 0.7618 | One seed, no adoption decision. Test +0.0356 over PBR-only `densesymx5l` 4× (0.7315, 2 seeds), +0.0143 over `densex5real` 2× (0.7528; backbone, targets and budget all differ). Highest LM-O RGB test AR so far |
 | 2026-12-08 | M11 C8 depth correction, `results/m18_rgbd/lmo_densesymx5lreal_a/` (in `dev`) | LM-O test | evaluation only, **RGB-D category, PBR + real**: PnP poses of `lmo-m18x4-densesymx5lreal-002` | Official AR 0.7671 → **0.7765** (VSD 0.6239, MSSD 0.8117, MSPD 0.8939); 1,425 of 1,445 poses corrected, median absolute shift 8 mm; 4.7 ms per image | +0.0094, the smallest gain so far; level with the PBR-only `densesymx5l` (seed a 0.7757, seed pair 0.7763) |
-| 2026-12-08 | M18 `ycbv-m18x4-densesymx5l-002`, **provisional** (epoch 121 of 150), `results/m18_partial/ycbv-m18x4-densesymx5l-002-20261208-0009/` | YCB-V test | evaluation only, PnP, default detections, PBR only, seed a | Official AR **0.7367** (VSD 0.6337, MSSD 0.7164, MSPD 0.8600) | Not for decisions (still training). 0.7001 at epoch 49 |
+| 2026-12-08 | M18 `ycbv-m18x4-densesymx5l-002`, **provisional** (epoch 122 of 150), `results/m18_partial/ycbv-m18x4-densesymx5l-002-20261208-0009/` | YCB-V test | evaluation only, PnP, default detections, PBR only, seed a | Official AR **0.7367** (VSD 0.6337, MSSD 0.7164, MSPD 0.8600) | Not for decisions (still training). 0.7001 at epoch 49 |
 (Paths relative to `$NAS_HOME`.)
 
 ---
 
 ## 10. Next session: start here
 
+**Update 2026-12-08 10:15 CET.**
+- The shared storage was full at 04:30 CET ("No space left on device"): `log.txt` of both running jobs stopped there for good (`tee` gave up), but training continues. Read progress from `densesymx5l/train_*.log` or `runai logs NAME`; `claude_tools/job_status.py` reads `log.txt` and shows stale epochs. Both `last.pt` checked: complete (YCB-V 124, T-LESS 112 epochs).
+- Both runs slowed overnight (cause not established). Training ends: YCB-V 12-10 ~04:00 to 12-12 ~21:00 CET (+ ~2 h), T-LESS 12-10 ~20:00 to 12-12 ~11:00 (+ ~5 h).
+- `last.pt` stores the epoch counted from 0: add 1 to what `eval_partial.sh` prints.
+
 **Update 2026-12-08 01:20 CET (replaces the job list below).**
 - `lmo-m18x4-densesymx5lreal-002` finished 12-07 03:57 CET, recorded (§9) and stopped: LM-O PBR + real test 0.7671 (one seed). With depth 0.7765 (§9). `presentation/PRESENTATION.md` and `chart_final_results.png` updated; LM-O rank re-read: 3rd of 55 RGB rows.
 - **Running:** `ycbv-m18x4-densesymx5l-002` (epoch 121 of 150; training ends 12-09 ~22:00 to 12-10 ~05:00 CET at recent speed, + ~2 h evaluation), `tless-m18x4-densesymx5l-003` (epoch 107; 12-10 ~08:00 to ~13:00, + ~5 h). Both miss the 12-08 deadline.
-- Provisional YCB-V ViT-L score at epoch 121: 0.7367 (0.7001 at epoch 49), above the best row labelled PBR only (0.729).
+- Provisional YCB-V ViT-L score at epoch 122: 0.7367 (0.7001 at epoch 49), above the best row labelled PBR only (0.729).
 - **Next:** when YCB-V and T-LESS finish: record, stop the job, depth-correct the PnP test poses, replace the remaining `[TBD]` markers of the presentation (Part H lists them) and redraw the chart. Presentation 2026-12-15.
 
 **Update 2026-12-04 21:00 CET.**

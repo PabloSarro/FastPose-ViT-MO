@@ -1,6 +1,6 @@
 # Semester project presentation: brief, script and figures (15 min + Q&A)
 
-_Version of 2026-12-05 (presentation on 2026-12-15). Speaker: Pablo Sarró Sánchez, EPFL CVLab. Supervisor: Prof. Mathieu Salzmann. Co-supervisor: Pierre Ancey._
+_Version of 2026-12-08 (presentation on 2026-12-15). Speaker: Pablo Sarró Sánchez, EPFL CVLab. Supervisor: Prof. Mathieu Salzmann. Co-supervisor: Pierre Ancey._
 
 This document is **self-contained**. It is written so that an assistant **without access to the code repository** can build the full slide deck from this file and the PNG files in `figures/` (33 files, uploaded together with it). Everything needed is here: context, glossary, slide-by-slide content, speaker notes, the likely questions with their answers, a figure catalogue and the raw numbers behind every chart.
 
@@ -13,7 +13,7 @@ This document is **self-contained**. It is written so that an assistant **withou
 - Part E: Backup slides
 - Part F: Figure catalogue
 - Part G: Chart data (to rebuild any chart natively)
-- Part H: Maintenance: open numbers and how to update (for Pablo, in the repository)
+- Part H: Maintenance: the provisional number and how to update (for Pablo, in the repository)
 
 ---
 
@@ -23,7 +23,7 @@ This document is **self-contained**. It is written so that an assistant **withou
 2. **One idea per slide.** Each main slide in Part D has a **title** (use it, or shorten it), an **"On the slide"** block (table + figures), **"Say"** (speaker notes: put them in the slide's speaker-notes field, not on the slide) and **"If asked"** (Q&A preparation: put it in the speaker notes after the "Say" bullets, under a line `Q&A:`).
 3. **Tables.** Make every table a **native Google Slides table**, not an image. Highlight the adopted row (bold, or the template's accent colour). Keep the numbers **exactly** as written: three decimals, a leading dot (`.732`), "val / test" order. Never round differently, never invent or "improve" a number. If a cell is too long, shorten the **label**, never the number.
 4. **Figures.** Each slide names its figure files (`figures/....png`). Insert them as images. If you cannot insert images (for example, through an API without upload), put a grey placeholder box with the exact file name and the caption from Part F, so Pablo can drop them in.
-5. **Open numbers.** Some numbers are still being produced (training runs end around Dec 7–10). They appear as `[TBD: …]` with the current value. Keep the marker **visible** on the slide (for example, a small orange "TBD" tag next to the number) so none is forgotten. Pablo will replace them.
+5. **One provisional number.** Every number is final except one: YCB-V, PBR only, **.737**\* (slides 14 and 15, and the hatched bar of `chart_final_results.png`). Its training is still running. Write it with the asterisk and put the footnote "* provisional: training still running" on each slide that shows it. Pablo will replace it.
 6. **Density.** Slides are for a 15-minute talk, so keep text on slides minimal: titles + tables + figures + at most 3 short bullets. Everything else goes into the speaker notes.
 7. **Order and count.** Keep the order of Part D (16 main slides, numbered 0–15), then a divider "Backup", then the backup slides of Part E. The structure follows the supervisors' advice: introduction from general to specific → problematic → methodology → experiments, results and discussion (one comparison per slide, with the "why") → final pipeline and results → conclusion that answers the problematic.
 8. **Language.** English. Use the terms of the glossary (Part B) consistently.
@@ -34,7 +34,7 @@ This document is **self-contained**. It is written so that an assistant **withou
 
 ## The project in one paragraph
 
-**FastPose-ViT** (Ancey et al., WACV 2026) is a Vision Transformer that estimates the 6D pose (3D rotation + 3D position) of **one spacecraft** from a crop of one image, by **direct regression**: the network outputs 9 numbers. This semester project turns it into a **multi-object 6D pose estimator** for the **BOP benchmark** (household and industrial objects in cluttered, occluded real scenes), trained **only on synthetic (PBR) images**, and measures it with the official BOP metrics on three datasets (LM-O, YCB-V, T-LESS). On 18 Nov 2026 the supervisor set the goal to **accuracy first**: cost does not matter, so PnP, bigger backbones, refiners and ensembles are allowed. The work is a **comparative study** of about 15 design settings, run on LM-O with 2 seeds each, followed by transfer of the winning recipe to YCB-V and T-LESS. **Result:** LM-O test AR from .668 (adapted original) to **.732** (dense heads + PnP on ViT-L), T-LESS **.843** (2nd of 52 RGB entries on the public leaderboard).
+**FastPose-ViT** (Ancey et al., WACV 2026) is a Vision Transformer that estimates the 6D pose (3D rotation + 3D position) of **one spacecraft** from a crop of one image, by **direct regression**: the network outputs 9 numbers. This semester project turns it into a **multi-object 6D pose estimator** for the **BOP benchmark** (household and industrial objects in cluttered, occluded real scenes), trained **only on synthetic (PBR) images**, and measures it with the official BOP metrics on three datasets (LM-O, YCB-V, T-LESS). On 18 Nov 2026 the supervisor set the goal to **accuracy first**: cost does not matter, so PnP, bigger backbones, refiners and ensembles are allowed. The work is a **comparative study** of about 15 design settings, run on LM-O with 2 seeds each, followed by transfer of the winning recipe to YCB-V and T-LESS. **Result:** LM-O test AR from .668 (adapted original) to **.732** (dense heads + PnP on ViT-L), T-LESS **.843** (same recipe on ViT-B, 1 seed; 2nd of 52 RGB entries on the public leaderboard).
 
 ## The problematic (state it on slide 3, answer it on slide 15)
 
@@ -72,8 +72,8 @@ From one RGB image, the hard part of the pose is **how far away the object is**.
 | **PnP (+ RANSAC + LM)** | Perspective-n-Point: solves the pose from 2D–3D correspondences (pixels ↔ XYZ points). RANSAC rejects wrong matches; Levenberg–Marquardt refines. |
 | **`pnp_init` / regressed R + PnP t** | Two hybrid pose modes: PnP started from the regressed pose; regressed rotation with the translation from the correspondences. |
 | **Symmetric loss / symmetric XYZ targets** | For a symmetric object several poses are correct: the loss takes the minimum over them, and the XYZ label follows the same choice. |
-| **Budget x2 / x4 / x8** | Training samples per epoch: 84k / 169k / 338k, always 150 epochs. Screening at x2, finals at x4. |
-| **Seed** | Independent repeat of the same training. Every configuration has 2 seeds (a, b); results are 2-seed means. |
+| **Budget x2 / x4 / x8** | Training samples per epoch: 84k / 169k / 338k on LM-O (more on YCB-V and T-LESS, which have more objects), always 150 epochs. Screening at x2, finals at x4. |
+| **Seed** | Independent repeat of the same training. On LM-O, configurations have 2 seeds (a, b) and results are 2-seed means, unless marked "1 seed". The dense models on YCB-V and T-LESS have **1 seed only, because of time constraints**. |
 | **Validation (val)** | Noisy-box score: (AR_MSSD + AR_MSPD)/2 on real LM images with **no occlusion**, ground-truth boxes ± 10 % noise. |
 | **Test** | Official BOP19 AR on **LM-O test** (heavily occluded), with the default detections. |
 | **Adoption rule** | A change is adopted only if its 2-seed mean beats the reference on **both** validation and test. Differences below about .003 are ties (the two seeds of one configuration differ by up to .004). |
@@ -84,7 +84,7 @@ From one RGB image, the hard part of the pose is **how far away the object is**.
 ## Key numbers to remember
 
 - LM-O test AR: original adapted .668 → **final .732** (+.064), 13th of 55 RGB entries, 3rd among entries labelled PBR-only (best .745).
-- T-LESS **.843** (PBR only, 2nd of 52 RGB entries). YCB-V **.830** with real images (13th of 57); PBR-only `[TBD: final value; provisional .737 at epoch 122/150]`.
+- T-LESS **.843** (PBR only, ViT-B, 1 seed; 2nd of 52 RGB entries). YCB-V **.830** with real images (ViT-B, 1 seed; 13th of 57); PBR only **.737**\* (ViT-L, 1 seed; * provisional: training still running).
 - With real images LM-O reaches **.767** (ViT-L x4, 1 seed), 3rd of 55 RGB entries.
 - RGB-D (+ depth correction): LM-O .776, YCB-V .874, T-LESS .868.
 - Over 300 training runs across the three datasets (each seed counted); every run is in the report's appendix.
@@ -214,7 +214,7 @@ Bottom line: **Baseline = direct regression, ViT-B/384, x4: .886 / .668.**
 Three bullets: **2 seeds per configuration · adopt only if better on validation AND test · x2 for screening, x4 for finals (150 epochs).**
 
 **Say:**
-- All comparisons on LM-O; then the winner goes to YCB-V and T-LESS.
+- All comparisons on LM-O; then the winning recipe goes to YCB-V and T-LESS (1 seed there, because of time constraints).
 - Validation is unoccluded, test is occluded. Winning on both protects against fitting one of them.
 - Two seeds each: differences below about .003 are ties.
 - Over 300 training runs. Every run, also the rejected ones, is in the report appendix.
@@ -341,13 +341,13 @@ Figures: `img_augmentations.png` (augmentation examples) and `img_occlusion_rect
 | Context 1.5 × the box | .814 / .621 | — | — | — |
 
 Line B, box jitter in training (val / test): 0 %: .751 / .625 · 5 %: .858 / .650 · ⭐ **10 %: .873 / .653** · 15 %: .871 / .653 · 20 %: .863 / .650 · 30 %: .850 / .644.
-Figures: `img_crop_framings.png` (one object, four framings) and `img_detector_boxes.png` (detector boxes vs true boxes: mean IoU .81; 87 % of box edges fall within the ±10 % training jitter). Alternatives: `chart_c5_crop_framing.png`, `chart_c5_box_jitter.png`.
+Figures: `img_crop_framings.png` (one object, four framings) and `img_detector_boxes.png` (detector boxes vs true boxes: mean IoU .81; 86 % of box edges fall within the ±10 % training jitter). Alternatives: `chart_c5_crop_framing.png`, `chart_c5_box_jitter.png`.
 
 **Say:**
 - Surprising: showing **more of the image is worse**, by .03 test.
 - Our translation targets are defined **relative to the box**: offsets in box units, depth from the box size. With black bands the network sees exactly where the box ends; with image around it, that edge disappears.
 - Evidence: the loss is in depth (MSSD −.044, VSD −.040, MSPD −.006). And "image instead of bands, no margin" is as bad as 1.5× context: it isn't distraction, it's losing the box edge.
-- Jitter: test boxes come from a detector (IoU .81 with the truth), so training must see imperfect boxes. 0 % costs .028 test; 5–20 % are within .003. ±10 % covers 87 % of real detector edges.
+- Jitter: test boxes come from a detector (IoU .81 with the truth), so training must see imperfect boxes. 0 % costs .028 test; 5–20 % are within .003. ±10 % covers 86 % of real detector edges.
 
 **If asked:**
 - *Doesn't context help other methods (PViT-6D crops 1.2×)?* With box-relative targets the box edge is information. Methods whose targets don't depend on the box can use context. **Hypothesis**, not tested: context plus an encoded box outline would recover it.
@@ -409,11 +409,15 @@ Figure: `img_refiner_on_regression.png` (the refiner corrects 2.4–3.5 cm regre
 
 ## Slide 13: Final pipeline (0:35)
 
-**On the slide:** title "The final recipe". Figure `img_final_pipeline.png`: RGB image → BOP default detector → square crop with black bands → ViT-L/16, 512 px, SWAG-pretrained, class token → mask + XYZ (64×64) → PnP-RANSAC + LM → average 2 seeds; optional box: + depth image (RGB-D). Training line: PBR only · `domain_gap` p 0.5 · occlusion rectangles · 10 % box jitter · symmetric rotation loss and XYZ targets · loss 2·L_T + 1·L_R + 1·BCE + 5·L1(XYZ) · x4, 150 epochs.
+**On the slide:** title "The final recipe". One line under the figure: "Backbone: ViT-L for LM-O · ViT-B (384 px) for YCB-V and T-LESS, 1 seed (time constraints)". Figure `img_final_pipeline.png` (the LM-O version): RGB image → BOP default detector → square crop with black bands → ViT-L/16, 512 px, SWAG-pretrained, class token → mask + XYZ (64×64) → PnP-RANSAC + LM → average 2 seeds; optional box: + depth image (RGB-D). Training line: PBR only · `domain_gap` p 0.5 · occlusion rectangles · 10 % box jitter · symmetric rotation loss and XYZ targets · loss 2·L_T + 1·L_R + 1·BCE + 5·L1(XYZ) · x4, 150 epochs.
 
 **Say:**
 - Every winner from the last seven slides put together; each box has a slide behind it.
-- The same recipe on all three datasets, no per-dataset tuning.
+- The same recipe on all three datasets, no per-dataset tuning. What differs is the training size: **ViT-L for LM-O, ViT-B for YCB-V and T-LESS**, because of time constraints (their models with real images also had half the budget, x2).
+- For the same reason, YCB-V and T-LESS have 1 seed, so no seed averaging there.
+
+**If asked:**
+- *Why not ViT-L everywhere?* Time: one ViT-L training on YCB-V or T-LESS takes many days on 4 GPUs. The ViT-L runs on both datasets are still training; the provisional YCB-V PBR-only number on slide 14 (.737\*) comes from one of them.
 
 ## Slide 14: Final results on LM-O, YCB-V, T-LESS (1:10)
 
@@ -421,17 +425,18 @@ Figure: `img_refiner_on_regression.png` (the refiner corrects 2.4–3.5 cm regre
 
 | Dataset | RGB, PBR only | RGB, PBR + real | RGB-D (+ depth correction) | Best RGB entry |
 |---|---|---|---|---|
-| **LM-O** | **.732** (.568 / .731 / .896) · **13th of 55**, 3rd of the entries labelled PBR-only | **.767** (.611 / .792 / .898), ViT-L x4, 1 seed · **3rd of 55** | .776 (.622 / .811 / .893), PBR only | .772 |
-| **YCB-V** | `[TBD: ViT-L x4, 1 seed, still training; provisional .737 (.634 / .716 / .860) at epoch 122/150]` | **.830** (.765 / .842 / .882), ViT-B x2, 1 seed · **13th of 57** | .874 (.824 / .914 / .883), PBR + real | .877 |
-| **T-LESS** | **.843** (.768 / .815 / .945), ViT-B x4, 1 seed · **2nd of 52**, best of all entries labelled PBR · `[TBD: ViT-L x4, now at epoch 107/150]` | .814 (.726 / .784 / .931), ViT-B x2 | .868 (.802 / .860 / .941), PBR only | .856 |
+| **LM-O** | **.732** (.568 / .731 / .896) · **13th of 55**, 3rd of the entries labelled PBR-only; ViT-L x4, 2 seeds | **.767** (.611 / .792 / .898), ViT-L x4, 1 seed · **3rd of 55** | .776 (.622 / .811 / .893), PBR only | .772 |
+| **YCB-V** | **.737**\* (.634 / .716 / .860), ViT-L x4, 1 seed | **.830** (.765 / .842 / .882), ViT-B x2, 1 seed · **13th of 57** | .874 (.824 / .914 / .883), PBR + real | .877 |
+| **T-LESS** | **.843** (.768 / .815 / .945), ViT-B x4, 1 seed · **2nd of 52**, best of all entries labelled PBR | .814 (.726 / .784 / .931), ViT-B x2, 1 seed | .868 (.802 / .860 / .941), PBR only | .856 |
 
+Footnotes on the slide: "* provisional: training still running (epoch 122 of 150)" and "1 seed on YCB-V and T-LESS: time constraints".
 Starting points (adapted original, direct regression): LM-O .668 · YCB-V .702 · T-LESS .762.
 Figures: `chart_final_results.png` (bars per dataset and category, with the starting point and the best RGB entry as lines) and `img_depth_bias.png` (YCB-V depth error shifted by +2.4 %, LM-O centred). Optional: `img_qualitative_3datasets.png` (best / median / 90th-percentile / worst instance per dataset).
 
 **Say:**
-- The recipe gains on all three datasets: LM-O +.064, T-LESS +.081, YCB-V `[TBD: final value; provisional +.035 at epoch 122/150]`.
+- The recipe gains on all three datasets: LM-O +.064, T-LESS +.081, YCB-V +.035 so far (provisional: that model is still training).
 - Real training images take LM-O from .732 to .767 (3rd of 55 RGB entries), a separate category.
-- **T-LESS ranks highest (2nd of 52).** Textureless parts: renders look like the real photos, so the synthetic-to-real gap is small. Evidence: real training images add only +.014 there (direct regression), and our PBR-only model beats our PBR + real one. Shape is all there is, which is what the XYZ head learns; the symmetric targets handle its 27 symmetric objects.
+- **T-LESS ranks highest (2nd of 52).** Textureless parts: renders look like the real photos, so the synthetic-to-real gap is small. Evidence: real training images add only +.014 there (direct regression), and our PBR-only model (.843) beats our PBR + real one (.814), although it also had twice the training budget, so that comparison is only indicative. Shape is all there is, which is what the XYZ head learns; the symmetric targets handle its 27 symmetric objects.
 - **YCB-V ranks lower.** Real YCB-V has a **depth bias** (figure): 89 % of objects come out too far, median +2.4 % (+20 mm), against 48 % on LM-O. A model trained on renders judges distance from apparent size, and in real YCB-V the objects look smaller than the ground truth says. Training on real images removes it: +.079 (direct regression), .830 with the dense model.
 - Depth sensors add +.02 to +.04 to the models in the RGB-D column, again in MSSD (LM-O .731 → .811), not in MSPD (.896 → .893): the thread of the talk.
 
@@ -446,9 +451,9 @@ Figures: `chart_final_results.png` (bars per dataset and category, with the star
 - **Problematic:** can a single-spacecraft regression ViT become an accurate multi-object 6D pose estimator on cluttered real scenes, trained on synthetic data only?
 - **Answer: yes, with two conditions.**
   1. Adapting it is cheap: one shared network with an object class token and size-invariant translation gives .668 on LM-O.
-  2. To be accurate, **direct regression is not enough**: its bottleneck is the distance along the line of sight. Dense mask + XYZ heads with PnP, ViT-L, and a recipe that keeps the box geometry take it to **LM-O .732 · T-LESS .843 (2nd of 52 RGB) · YCB-V `[TBD: final value; provisional .737 at epoch 122/150]`**, trained only on synthetic images.
+  2. To be accurate, **direct regression is not enough**: its bottleneck is the distance along the line of sight. Dense mask + XYZ heads with PnP, a bigger backbone where time allowed, and a recipe that keeps the box geometry take it to **LM-O .732 (ViT-L) · T-LESS .843 (ViT-B, 2nd of 52 RGB) · YCB-V .737\* (ViT-L)**, trained only on synthetic images. Footnote: "* provisional: training still running".
 - **What didn't help, and why:** ensembles, refiners on PnP poses, more occlusion, more pixels, longer training. None of them addresses depth or the synthetic-to-real gap.
-- **Limitations:** one seed on YCB-V / T-LESS · YCB-V depth bias in the PBR-only setting · T-LESS plain-target comparison paused · no Jetson measurement.
+- **Limitations:** 1 seed on YCB-V / T-LESS, and ViT-B for their final models (time constraints) · YCB-V depth bias in the PBR-only setting · T-LESS plain-target comparison paused · no Jetson measurement.
 - **Next:** finals with 2 seeds on all datasets, the EPFL report (due 1 Jan 2027), then a publication.
 
 **Say:**
@@ -554,14 +559,14 @@ All files are in `figures/`, PNG, 1300–3000 px wide, white background. "Slide"
 | `img_occlusion_rectangles.png` | 9, B3 | Crops with rectangles; true mask; predicted mask and XYZ fill the rectangles | "The model sees through the rectangles" |
 | `chart_c4_pixel_aug.png` | 9 (alt.) | Test AR of 8 augmentation settings | "Pixel augmentation" |
 | `img_crop_framings.png` | 10 | One object: black bands / image instead / 1.25× / 1.5× context | "Crop framings" |
-| `img_detector_boxes.png` | 10 | IoU of detector vs true boxes (mean .81); edge offsets, 87 % within ±10 % | "Detector boxes are imperfect" |
+| `img_detector_boxes.png` | 10 | IoU of detector vs true boxes (mean .81); edge offsets, 86 % within ±10 % | "Detector boxes are imperfect" |
 | `chart_c5_crop_framing.png` | 10 (alt.) | AR, VSD, MSSD, MSPD of three framings | "More image is worse, in depth" |
 | `chart_c5_box_jitter.png` | 10 (alt.) | Test and validation AR against box jitter | "Box jitter" |
 | `chart_c6_backbone.png` | 11 | Test AR per backbone, regression vs dense + PnP | "Capacity, not pixels" |
 | `chart_c6_per_object.png` | 11 (opt.) | Per-object Δ, ViT-L vs ViT-B (dense) | "Where ViT-L helps" |
 | `chart_c7_test_time.png` | 12 (alt.) | Δ test AR of seven add-ons | "Test-time add-ons" |
 | `img_refiner_on_regression.png` | 12 | Refiner before/after on regression poses: 2.4–3.5 cm → 0.2–0.3 cm | "The refiner fixes regression poses" |
-| `img_final_pipeline.png` | 13 | Full pipeline with training recipe | "Final pipeline" |
+| `img_final_pipeline.png` | 13 | Full pipeline with training recipe | "Final pipeline (LM-O)" |
 | `chart_final_results.png` | 14 | AR per dataset and category, starting point and best RGB entry; YCB-V PBR-only hatched (provisional) | "Results on three datasets" |
 | `img_depth_bias.png` | 14 | Relative depth error: LM-O centred (−0.1 %), YCB-V shifted (+2.4 %) | "YCB-V depth bias" |
 | `img_qualitative_3datasets.png` | 14 (opt.) | Best / median / 90th percentile / worst instance per dataset (final models; YCB-V model trained with real images) | "Typical successes and failures" |
@@ -591,14 +596,14 @@ All values are LM-O test AR unless stated (2-seed means).
 
 # Part H: Maintenance (for Pablo, in the repository; the slide-making assistant can ignore this part)
 
-## Open numbers (`[TBD]`)
+## Runs still training
 
-| Marker | Run (job) | Expected end (Swiss time, from 2026-12-08) | Where the number appears |
+| Number | Run (job) | Expected end (Swiss time, from 2026-12-08) | Where the number appears |
 |---|---|---|---|
-| YCB-V ViT-L x4, PBR only | `ycbv-m18x4-densesymx5l-002` | training Thu 12-10 ~04:00 to Sat 12-12 ~21:00, + ~2 h evaluation | key numbers, slides 14, 15; `chart_final_results.png` |
-| T-LESS ViT-L x4, PBR only | `tless-m18x4-densesymx5l-003` | Thu 12-10 ~20:00 to Sat 12-12 ~11:00, + ~5 h evaluation | slide 14; chart |
+| YCB-V ViT-L x4, PBR only | `ycbv-m18x4-densesymx5l-002` | training Thu 12-10 ~04:00 to Sat 12-12 ~21:00, + ~2 h evaluation | .737\* in Part A (5), key numbers, slides 13–15; `chart_final_results.png` |
+| T-LESS ViT-L x4, PBR only | `tless-m18x4-densesymx5l-003` | Thu 12-10 ~20:00 to Sat 12-12 ~11:00, + ~5 h evaluation | not on the slides now; if it beats ViT-B's .843: key numbers, slides 13–15, B6, B7; chart |
 
-When a run finishes: (1) take its official AR and VSD / MSSD / MSPD from `RUN/<variant>/eval_det_pnp/eval/*/scores_bop19.json` (also recorded in `RESULTS.md`); (2) replace the `[TBD]` markers here and the "now at epoch" text; (3) if the ViT-L number beats the current one in its cell, it becomes the headline (T-LESS: currently ViT-B .843); (4) update `FINAL` in `scripts/make_charts.py` (set `provisional` to False) and rerun it; (5) re-read the leaderboard rank for the new number (pages in `RESULTS.md`, "Where we stand"); (6) the provisional YCB-V score (.737, epoch 122) was computed on dev on 2026-12-08 (`$NAS_HOME/results/claude_tools/eval_partial.sh`); the final one replaces it. The rank claims, "T-LESS 2nd" and the YCB-V reasoning, must be re-checked against the final numbers.
+When a run finishes: (1) take its official AR and VSD / MSSD / MSPD from `RUN/<variant>/eval_det_pnp/eval/*/scores_bop19.json` (also recorded in `RESULTS.md`); (2) replace .737\* and its footnotes; (3) if the ViT-L number beats the current one in its cell, it becomes the headline (T-LESS: currently ViT-B .843); (4) update `FINAL` in `scripts/make_charts.py` (set `provisional` to False) and rerun it; (5) re-read the leaderboard rank for the new number (pages in `RESULTS.md`, "Where we stand"); (6) the provisional YCB-V score (.737, epoch 122) was computed on dev on 2026-12-08 (`$NAS_HOME/results/claude_tools/eval_partial.sh`); the final one replaces it. The rank claims, "T-LESS 2nd" and the YCB-V reasoning, must be re-checked against the final numbers.
 
 ## Checks already resolved
 

@@ -176,7 +176,7 @@ def pixel_aug():
 
 
 def crop_framing():
-    configs = {"Square box, black bands (kept)": [0.652, 0.471, 0.617, 0.868],
+    configs = {"Square box, black bands (kept)": [0.653, 0.471, 0.617, 0.868],
                "Same square, image instead of bands": [0.622, 0.430, 0.573, 0.862],
                "Context: square of 1.25 × the box": [0.625, 0.436, 0.579, 0.862]}
     metrics = ["AR (test)", "AR-VSD", "AR-MSSD", "AR-MSPD"]

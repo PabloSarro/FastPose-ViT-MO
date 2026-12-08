@@ -234,9 +234,11 @@ of the multi-head network. With the default detections it raises LM-O from 0.732
 ViT-L/512 model trained on PBR only (two seeds; 0.776 for their averaged poses) and from 0.753 to 0.774
 for the ViT-B/384 model trained with real images, YCB-V from 0.830 to 0.874 and T-LESS from 0.814 to
 0.856 (both with real images, one seed), at 3 to 5\,ms per image (\cref{tab:cat_other}). The gains
-($+0.021$ to $+0.044$) are smaller than on the direct-regression poses ($+0.08$ to $+0.15$), whose
+($+0.021$ to $+0.044$ for these models) are smaller than on the direct-regression poses ($+0.08$ to $+0.15$), whose
 distance error was larger. The T-LESS model trained on PBR only at $4\times$ goes from 0.843 to 0.868
 (one seed), above the 0.859 of the earlier PBR-only RGB-D result on direct-regression poses.
+The ViT-L/512 model trained with real LM-O images gains least, from 0.767 to 0.776 (one seed): with depth it is level
+with its PBR-only version.
 \todo{Add the PBR-only dense YCB-V result; merge with the RGB-D block of the main paper.}
 
 \subsection{Render-and-Compare Refinement}

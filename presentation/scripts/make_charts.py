@@ -291,9 +291,9 @@ def test_time():
 
 # Final numbers: update when the running jobs finish (provisional=True draws a hatched bar).
 FINAL = {
-    "LM-O": {"PBR only": (0.732, False), "PBR + real": (0.753, False), "RGB-D": (0.776, False),
+    "LM-O": {"PBR only": (0.732, False), "PBR + real": (0.767, False), "RGB-D": (0.776, False),
              "start": 0.668, "best_rgb": 0.772},
-    "YCB-V": {"PBR only": (0.700, True), "PBR + real": (0.830, False), "RGB-D": (0.874, False),
+    "YCB-V": {"PBR only": (0.737, True), "PBR + real": (0.830, False), "RGB-D": (0.874, False),
               "start": 0.702, "best_rgb": 0.877},
     "T-LESS": {"PBR only": (0.843, False), "PBR + real": (0.814, False), "RGB-D": (0.868, False),
                "start": 0.762, "best_rgb": 0.856},

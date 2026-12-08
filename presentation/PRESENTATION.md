@@ -83,8 +83,9 @@ From one RGB image, the hard part of the pose is **how far away the object is**.
 
 ## Key numbers to remember
 
-- LM-O test AR: original adapted .668 → **final .732** (+.064), 13th of 54 RGB entries, 3rd among entries labelled PBR-only (best .745).
-- T-LESS **.843** (PBR only, 2nd of 52 RGB entries). YCB-V **.830** with real images (13th of 57); PBR-only `[TBD]`.
+- LM-O test AR: original adapted .668 → **final .732** (+.064), 13th of 55 RGB entries, 3rd among entries labelled PBR-only (best .745).
+- T-LESS **.843** (PBR only, 2nd of 52 RGB entries). YCB-V **.830** with real images (13th of 57); PBR-only `[TBD: final value; provisional .737 at epoch 121/150]`.
+- With real images LM-O reaches **.767** (ViT-L x4, 1 seed), 3rd of 55 RGB entries.
 - RGB-D (+ depth correction): LM-O .776, YCB-V .874, T-LESS .868.
 - Over 300 training runs across the three datasets (each seed counted); every run is in the report's appendix.
 
@@ -420,22 +421,23 @@ Figure: `img_refiner_on_regression.png` (the refiner corrects 2.4–3.5 cm regre
 
 | Dataset | RGB, PBR only | RGB, PBR + real | RGB-D (+ depth correction) | Best RGB entry |
 |---|---|---|---|---|
-| **LM-O** | **.732** (.568 / .731 / .896) · **13th of 54**, 3rd of the entries labelled PBR-only | .753 (.596 / .769 / .892), ViT-B x2 · **6th of 54** · `[TBD: ViT-L x4 PBR + real, now at epoch 103/150]` | .776 (.622 / .811 / .893) | .772 |
-| **YCB-V** | `[TBD: ViT-L x4, now at epoch 95/150; provisional .700 (.605 / .681 / .815) at epoch 49]` | **.830** (.765 / .842 / .882), ViT-B x2, 1 seed · **13th of 57** | .874 (.824 / .914 / .883), PBR + real | .877 |
-| **T-LESS** | **.843** (.768 / .815 / .945), ViT-B x4, 1 seed · **2nd of 52**, best of all entries labelled PBR · `[TBD: ViT-L x4, now at epoch 69/150]` | .814 (.726 / .784 / .931), ViT-B x2 | .868 (.802 / .860 / .941), PBR only | .856 |
+| **LM-O** | **.732** (.568 / .731 / .896) · **13th of 55**, 3rd of the entries labelled PBR-only | **.767** (.611 / .792 / .898), ViT-L x4, 1 seed · **3rd of 55** | .776 (.622 / .811 / .893), PBR only | .772 |
+| **YCB-V** | `[TBD: ViT-L x4, 1 seed, still training; provisional .737 (.634 / .716 / .860) at epoch 121/150]` | **.830** (.765 / .842 / .882), ViT-B x2, 1 seed · **13th of 57** | .874 (.824 / .914 / .883), PBR + real | .877 |
+| **T-LESS** | **.843** (.768 / .815 / .945), ViT-B x4, 1 seed · **2nd of 52**, best of all entries labelled PBR · `[TBD: ViT-L x4, now at epoch 107/150]` | .814 (.726 / .784 / .931), ViT-B x2 | .868 (.802 / .860 / .941), PBR only | .856 |
 
 Starting points (adapted original, direct regression): LM-O .668 · YCB-V .702 · T-LESS .762.
 Figures: `chart_final_results.png` (bars per dataset and category, with the starting point and the best RGB entry as lines) and `img_depth_bias.png` (YCB-V depth error shifted by +2.4 %, LM-O centred). Optional: `img_qualitative_3datasets.png` (best / median / 90th-percentile / worst instance per dataset).
 
 **Say:**
-- On all three datasets the recipe gives a large gain: LM-O +.064, T-LESS +.081, YCB-V `[TBD]`.
+- The recipe gains on all three datasets: LM-O +.064, T-LESS +.081, YCB-V `[TBD: final value; provisional +.035 at epoch 121/150]`.
+- Real training images take LM-O from .732 to .767 (3rd of 55 RGB entries), a separate category.
 - **T-LESS ranks highest (2nd of 52).** Textureless parts: renders look like the real photos, so the synthetic-to-real gap is small. Evidence: real training images add only +.014 there (direct regression), and our PBR-only model beats our PBR + real one. Shape is all there is, which is what the XYZ head learns; the symmetric targets handle its 27 symmetric objects.
 - **YCB-V ranks lower.** Real YCB-V has a **depth bias** (figure): 89 % of objects come out too far, median +2.4 % (+20 mm), against 48 % on LM-O. A model trained on renders judges distance from apparent size, and in real YCB-V the objects look smaller than the ground truth says. Training on real images removes it: +.079 (direct regression), .830 with the dense model.
-- Depth sensors add +.02 to +.04, again in MSSD (LM-O .731 → .811), not in MSPD (.896 → .893): the thread of the talk.
+- Depth sensors add +.02 to +.04 to the models in the RGB-D column, again in MSSD (LM-O .731 → .811), not in MSPD (.896 → .893): the thread of the talk.
 
 **If asked:**
 - *Is T-LESS 2nd a fair claim?* Tied at .843 with the 2nd entry; only HccePose (.856) is higher. One seed, and the training data is read from submission names, so "best among PBR-labelled" can miss unlabelled PBR-only entries.
-- *Why is your RGB-D gain smaller than for older methods?* The dense poses already have better distances, so depth has less to fix (+.02 to +.04 against +.08 to +.15 for regression poses).
+- *Why is your RGB-D gain smaller than for older methods?* The dense poses already have better distances, so depth has less to fix (+.01 to +.04 against +.08 to +.15 for regression poses).
 - *Is the YCB-V depth bias an annotation error?* The ground truth fits the real depth images. The mismatch is between apparent size in RGB and annotated distance, consistent with a scale difference between the real objects and their scanned models. It can't be fixed without real images; accepted as a PBR-only limitation.
 
 ## Slide 15: Conclusion, answer to the problematic (0:55)
@@ -444,7 +446,7 @@ Figures: `chart_final_results.png` (bars per dataset and category, with the star
 - **Problematic:** can a single-spacecraft regression ViT become an accurate multi-object 6D pose estimator on cluttered real scenes, trained on synthetic data only?
 - **Answer: yes, with two conditions.**
   1. Adapting it is cheap: one shared network with an object class token and size-invariant translation gives .668 on LM-O.
-  2. To be accurate, **direct regression is not enough**: its bottleneck is the distance along the line of sight. Dense mask + XYZ heads with PnP, ViT-L, and a recipe that keeps the box geometry take it to **LM-O .732 · T-LESS .843 (2nd of 52 RGB) · YCB-V `[TBD]`**, trained only on synthetic images.
+  2. To be accurate, **direct regression is not enough**: its bottleneck is the distance along the line of sight. Dense mask + XYZ heads with PnP, ViT-L, and a recipe that keeps the box geometry take it to **LM-O .732 · T-LESS .843 (2nd of 52 RGB) · YCB-V `[TBD: final value; provisional .737 at epoch 121/150]`**, trained only on synthetic images.
 - **What didn't help, and why:** ensembles, refiners on PnP poses, more occlusion, more pixels, longer training. None of them addresses depth or the synthetic-to-real gap.
 - **Limitations:** one seed on YCB-V / T-LESS · YCB-V depth bias in the PBR-only setting · T-LESS plain-target comparison paused · no Jetson measurement.
 - **Next:** finals with 2 seeds on all datasets, the EPFL report (due 1 Jan 2027), then a publication.
@@ -503,13 +505,13 @@ Figure `chart_backup_budget.png`. Validation is flat from x2 to x8; test .717 �
 - Direct regression with real LM images: test +.020 (.681). The validation gain is inflated: real validation views are about 5° from real training views.
 - Dense + PnP with real images (ViT-B x2): .753, +.036 over PBR-only dense and +.072 over regression with real images.
 - YCB-V: +.079 from real images (regression); dense .830. T-LESS: +.014 (regression); dense x2 .814, below PBR-only x4 .843.
-- `[TBD: LM-O ViT-L x4 PBR + real, now at epoch 103/150]`
+- LM-O final recipe with real images (ViT-L x4, 1 seed): **.767** (.611 / .792 / .898), +.036 over the same recipe on PBR only; 3rd of 55 RGB entries. Its regression head alone: .721.
 
 ## B7 RGB-D depth correction
 
-The depth image corrects only the distance along the line of sight, in 3–5 ms per image. LM-O .732 → .776 (seed pair), YCB-V .830 → .874, T-LESS .843 → .868. Dense poses gain +.02 to +.04; regression poses gained +.08 to +.15. LM-O RGB-D .776 is level with GDRNPP RGB-D (.775), below HiPose (.799).
+The depth image corrects only the distance along the line of sight, in 3–5 ms per image. LM-O .732 → .776 (seed pair), YCB-V .830 → .874, T-LESS .843 → .868. LM-O trained with real images: .767 → .776 (1 seed), level with PBR only: real images and the depth sensor don't add up. The other dense poses gain +.02 to +.04; regression poses gained +.08 to +.15. LM-O RGB-D .776 is level with GDRNPP RGB-D (.775), below HiPose (.799).
 
-## B8 Leaderboard context (read 2–4 Dec 2026)
+## B8 Leaderboard context (LM-O and YCB-V read 8 Dec 2026, T-LESS 4 Dec)
 
 The 12 best entries of every page are RGB-D (LM-O .861, YCB-V .958, T-LESS .918). Best RGB entries: LM-O .772 (IL-Pose), YCB-V .877, T-LESS .856 (HccePose). Best entries labelled PBR-only: LM-O .745 (RADet+PFA), YCB-V .729 (ZebraPoseSAT), T-LESS .815. The training data is read from submission names.
 
@@ -591,16 +593,16 @@ All values are LM-O test AR unless stated (2-seed means).
 
 ## Open numbers (`[TBD]`)
 
-| Marker | Run (job) | Expected end (Swiss time, from 2026-12-05) | Where the number appears |
+| Marker | Run (job) | Expected end (Swiss time, from 2026-12-08) | Where the number appears |
 |---|---|---|---|
-| YCB-V ViT-L x4, PBR only | `ycbv-m18x4-densesymx5l-002` | training Mon 12-07 to Wed 12-09, + ~2 h evaluation | slides 14, 15; `chart_final_results.png` |
-| T-LESS ViT-L x4, PBR only | `tless-m18x4-densesymx5l-003` | Wed 12-09 to Thu 12-10, + ~5 h evaluation | slide 14; chart |
-| LM-O ViT-L x4, PBR + real | `lmo-m18x4-densesymx5lreal-002` | Sun 12-06 to Mon 12-07, + ~1.5 h evaluation | slide 14, B6; chart |
+| YCB-V ViT-L x4, PBR only | `ycbv-m18x4-densesymx5l-002` | training Wed 12-09 ~22:00 to Thu 12-10 ~05:00, + ~2 h evaluation | key numbers, slides 14, 15; `chart_final_results.png` |
+| T-LESS ViT-L x4, PBR only | `tless-m18x4-densesymx5l-003` | Thu 12-10 ~08:00 to ~13:00, + ~5 h evaluation | slide 14; chart |
 
-When a run finishes: (1) take its official AR and VSD / MSSD / MSPD from `RUN/<variant>/eval_det_pnp/eval/*/scores_bop19.json` (also recorded in `RESULTS.md`); (2) replace the `[TBD]` markers here and the "now at epoch" text; (3) if the ViT-L number beats the current one in its cell, it becomes the headline (T-LESS: currently ViT-B .843; LM-O PBR + real: currently ViT-B .753); (4) update `FINAL` in `scripts/make_charts.py` (set `provisional` to False) and rerun it; (5) re-read the leaderboard rank for the new number (pages in `RESULTS.md`, "Where we stand"); (6) if YCB-V is still training on Mon 12-07, a new provisional score can be computed on dev (`$NAS_HOME/results/claude_tools/eval_partial.sh`), labelled provisional. The rank claims, "T-LESS 2nd" and the YCB-V reasoning, must be re-checked against the final numbers.
+When a run finishes: (1) take its official AR and VSD / MSSD / MSPD from `RUN/<variant>/eval_det_pnp/eval/*/scores_bop19.json` (also recorded in `RESULTS.md`); (2) replace the `[TBD]` markers here and the "now at epoch" text; (3) if the ViT-L number beats the current one in its cell, it becomes the headline (T-LESS: currently ViT-B .843); (4) update `FINAL` in `scripts/make_charts.py` (set `provisional` to False) and rerun it; (5) re-read the leaderboard rank for the new number (pages in `RESULTS.md`, "Where we stand"); (6) the provisional YCB-V score (.737, epoch 121) was computed on dev on 2026-12-08 (`$NAS_HOME/results/claude_tools/eval_partial.sh`); the final one replaces it. The rank claims, "T-LESS 2nd" and the YCB-V reasoning, must be re-checked against the final numbers.
 
 ## Checks already resolved
 
+- LM-O ViT-L x4 PBR + real (2026-12-08): finished, .767; with depth .776. Filled in on slide 14, B6, B7 and the chart.
 - B2 metric (2026-12-05): the early-ablation numbers are official LM-O test AR with the default detections at x2, both seeds (paper Table "Targets and pre-training"). Values are in B2.
 - MSSD / MSPD breakdowns: recomputed as 2-seed means from the score files (2026-12-05). They replace the seed-a values of the first draft.
 - Detector-box statistics (`img_detector_boxes.png`): all 1,445 LM-O test instances have a detection; mean IoU .811 with the visible box; 86.5 % of box edges within ±10 %.

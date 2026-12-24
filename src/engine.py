@@ -55,6 +55,7 @@ class TrainingConfig:
     # M18.6a: XYZ target of the symmetry the rotation loss picks (needs SymmetricRotation6DLoss
     # as rotation_criterion); the model-box centre / half-extent tensors (n_obj, 3) on the device
     symmetric_xyz: bool = False
+    symmetry_choice: str = "rotation"  # M18.10: "xyz" = picked from the predicted XYZ map instead
     xyz_centre: Optional[torch.Tensor] = None
     xyz_half: Optional[torch.Tensor] = None
     # M18.8 reprojection consistency between the regression pose and the predicted XYZ map
@@ -84,6 +85,7 @@ class ValidationConfig:
     regression_head: bool = True  # M18.9: False = no pose metrics (the model has no pose output)
     # M18.6a: SymmetricRotation6DLoss (the training one) to pick the XYZ target's symmetry, + extents
     symmetry_criterion: Optional[object] = None
+    symmetry_choice: str = "rotation"  # as TrainingConfig
     xyz_centre: Optional[torch.Tensor] = None
     xyz_half: Optional[torch.Tensor] = None
 
@@ -274,6 +276,25 @@ def symmetric_xyz_target(
         pose = tuple(batch[k].to(device, non_blocking=True) for k in SYMMETRIC_POSE_KEYS)
     k = criterion.choose_symmetry(pred_6d, rotations, obj_idx, pose)
     return criterion.symmetric_xyz(xyz, k, obj_idx, centre, half)
+
+
+def symmetric_xyz_target_from_map(
+    criterion: SymmetricRotation6DLoss,
+    pred_dense: torch.Tensor,
+    xyz: torch.Tensor,
+    valid: torch.Tensor,
+    obj_idx: torch.Tensor,
+    centre: torch.Tensor,
+    half: torch.Tensor,
+) -> torch.Tensor:
+    """The XYZ target of the symmetry closest to the predicted XYZ map (M18.10): works without a
+    regression head. Crops of asymmetric objects keep their target exactly."""
+    with torch.no_grad(), torch.autocast(xyz.device.type, enabled=False):
+        k = criterion.choose_symmetry_from_xyz(
+            pred_dense[:, 1:4], xyz, valid, obj_idx, centre, half
+        )
+        target = criterion.symmetric_xyz(xyz.float(), k, obj_idx, centre.float(), half.float())
+        return torch.where(criterion.is_symmetric[obj_idx][:, None, None, None], target, xyz.float())
 
 
 class ProgressTracker:
@@ -700,7 +721,12 @@ def train_epoch(
                 total_loss = loss_translation
             if config.dense:
                 mask, xyz, valid = dense_targets_of(batch, device)
-                if config.symmetric_xyz:
+                if config.symmetric_xyz and config.symmetry_choice == "xyz":
+                    xyz = symmetric_xyz_target_from_map(
+                        rotation_criterion, pred_dense, xyz, valid, obj_idx,
+                        config.xyz_centre, config.xyz_half,
+                    )
+                elif config.symmetric_xyz:
                     xyz = symmetric_xyz_target(
                         rotation_criterion, xyz, pred_rotations, rotations, obj_idx, batch,
                         config.xyz_centre, config.xyz_half, device,
@@ -925,7 +951,12 @@ def val_epoch(
 
             if config.dense:
                 mask, xyz, valid = dense_targets_of(batch, device)
-                if config.symmetry_criterion is not None:
+                if config.symmetry_criterion is not None and config.symmetry_choice == "xyz":
+                    xyz = symmetric_xyz_target_from_map(
+                        config.symmetry_criterion, pred_dense, xyz, valid, obj_idx,
+                        config.xyz_centre, config.xyz_half,
+                    )
+                elif config.symmetry_criterion is not None:
                     xyz = symmetric_xyz_target(
                         config.symmetry_criterion, xyz, pred_6d, rotations, obj_idx, batch,
                         config.xyz_centre, config.xyz_half, device,

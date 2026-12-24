@@ -459,7 +459,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--no_regression_head",
         action="store_true",
         help="M18.9: no translation / rotation head; the pose is PnP on the dense outputs "
-        "(needs --dense_heads, no --dense_symmetric_xyz, a BOP dataset)",
+        "(needs --dense_heads and a BOP dataset; symmetric targets: --dense_symmetry_choice xyz)",
     )
     parser.add_argument(
         "--dense_symmetric_xyz",
@@ -467,6 +467,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="M18.6a: the XYZ target of a symmetric object is the one of the symmetric pose the "
         "rotation loss picks for the predicted rotation (needs --dense_heads and the symmetric "
         "rotation loss); off = the GT pose as is",
+    )
+    parser.add_argument(
+        "--dense_symmetry_choice",
+        default="rotation",
+        choices=["rotation", "xyz"],
+        help="M18.10: how --dense_symmetric_xyz picks the symmetric pose of a crop: 'rotation' = "
+        "closest to the regressed rotation, 'xyz' = smallest XYZ loss against the predicted map "
+        "(works with --no_regression_head)",
     )
     parser.add_argument(
         "--mask_loss_weight", type=float, default=1.0, help="M18: weight of the mask BCE"

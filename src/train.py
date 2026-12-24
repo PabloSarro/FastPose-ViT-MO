@@ -881,6 +881,7 @@ def train(
             xyz_loss_weight=args.xyz_loss_weight,
             regression_head=not args.no_regression_head,
             symmetric_xyz=args.dense_symmetric_xyz,
+            symmetry_choice=args.dense_symmetry_choice,
             xyz_centre=xyz_extents[0],
             xyz_half=xyz_extents[1],
             consistency_weight=args.consistency_loss_weight,
@@ -930,6 +931,7 @@ def train(
             dense=args.dense_heads,
             regression_head=not args.no_regression_head,
             symmetry_criterion=rotation_criterion if args.dense_symmetric_xyz else None,
+            symmetry_choice=args.dense_symmetry_choice,
             xyz_centre=xyz_extents[0],
             xyz_half=xyz_extents[1],
         )
@@ -1113,11 +1115,19 @@ if __name__ == "__main__":
         parser.error("--no_regression_head cannot use --selection_metric bop_score (needs the pose)")
     if args.no_regression_head and not (args.dense_heads and args.dataset in BOP_DATASETS):
         parser.error("--no_regression_head needs --dense_heads and a BOP dataset")
-    if args.no_regression_head and (args.dense_symmetric_xyz or args.consistency_loss_weight > 0):
+    if args.no_regression_head and args.consistency_loss_weight > 0:
+        parser.error("--no_regression_head cannot use --consistency_loss_weight (needs the pose)")
+    if (
+        args.no_regression_head
+        and args.dense_symmetric_xyz
+        and args.dense_symmetry_choice != "xyz"
+    ):
         parser.error(
-            "--no_regression_head cannot be combined with --dense_symmetric_xyz (the symmetry is "
-            "picked from the predicted rotation) or --consistency_loss_weight (needs the pose)"
+            "--no_regression_head with --dense_symmetric_xyz needs --dense_symmetry_choice xyz "
+            "(there is no predicted rotation to pick the symmetry from)"
         )
+    if args.dense_symmetry_choice == "xyz" and not args.dense_symmetric_xyz:
+        parser.error("--dense_symmetry_choice xyz needs --dense_symmetric_xyz")
     if args.dense_symmetric_xyz and not (args.dense_heads and args.symmetric_rotation_loss):
         parser.error("--dense_symmetric_xyz needs --dense_heads and --symmetric_rotation_loss")
     # Validate bbox_crop_percent

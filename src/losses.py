@@ -821,6 +821,10 @@ class SymmetricRotation6DLoss(nn.Module):
         self.register_buffer("sym_table", sym_table)
         self.register_buffer("sym_offsets", torch.as_tensor(sym_offsets, dtype=torch.float32))
         self.has_offsets = bool((self.sym_offsets.abs() > 0).any())  # use pose_loss() then
+        # Objects with a symmetry other than the identity (choose_symmetry_from_xyz)
+        shifted = (self.sym_offsets.abs() > 0).any(-1)
+        rotated = (self.sym_table - torch.eye(3)).abs().amax((-2, -1)) > 1e-6
+        self.register_buffer("is_symmetric", (shifted | rotated).any(1), persistent=False)
         self.depth_mode = depth_mode
         self.no_rotation_compensation = no_rotation_compensation
         self.epsilon = epsilon
@@ -959,6 +963,46 @@ class SymmetricRotation6DLoss(nn.Module):
         X = xyz * h + c
         X_sym = torch.einsum("bji,bjhw->bihw", S, X - offset)
         return (X_sym - c) / h
+
+    @torch.no_grad()
+    def choose_symmetry_from_xyz(
+        self,
+        pred_xyz: torch.Tensor,
+        xyz: torch.Tensor,
+        valid: torch.Tensor,
+        obj_idx: torch.Tensor,
+        centre: torch.Tensor,
+        half: torch.Tensor,
+        chunk: int = 16,
+    ) -> torch.Tensor:
+        """Index k (B,) of the symmetry whose XYZ target has the smallest L1 to the predicted map
+        (M18.10), so no regressed rotation is needed. One k per crop, not per pixel: the target
+        is always the map of a single pose. The distance is that of dense_losses (normalised
+        coordinates, valid pixels), so using target k gives the minimum of that loss over k.
+
+        Args:
+            pred_xyz, xyz: (B, 3, H, W) normalised coordinates, predicted and of the GT pose.
+            valid: (B, 1, H, W) pixels with a target; the rest as symmetric_xyz.
+            chunk: Symmetries compared at once (memory; up to hundreds for a continuous one).
+        """
+        k = torch.zeros_like(obj_idx)
+        rows = torch.nonzero(self.is_symmetric[obj_idx])[:, 0]
+        if len(rows) == 0:
+            return k
+        obj = obj_idx[rows]
+        with torch.autocast(xyz.device.type, enabled=False):
+            c, h = centre[obj].float()[:, None, :, None], half[obj].float()[:, None, :, None]
+            X = xyz[rows].float().flatten(2)[:, None] * h + c  # (b, 1, 3, N) mm
+            pred = pred_xyz[rows].float().flatten(2)[:, None]
+            weight = valid[rows].float().flatten(2)[:, None]  # (b, 1, 1, N)
+            costs = []
+            for start in range(0, self.sym_table.shape[1], chunk):
+                S = self.sym_table[obj, start : start + chunk]  # (b, k, 3, 3)
+                offset = self.sym_offsets[obj, start : start + chunk][..., None]
+                target = (S.transpose(-1, -2) @ (X - offset) - c) / h
+                costs.append(((pred - target).abs() * weight).sum((-2, -1)))
+            k[rows] = torch.cat(costs, dim=1).argmin(1)
+        return k
 
 
 class Identity(nn.Module):

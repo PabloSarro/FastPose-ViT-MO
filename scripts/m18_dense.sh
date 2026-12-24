@@ -41,6 +41,8 @@
 #               both-heads pair is densex1t1 / densex1t12)
 #   densex15 / densex15rt0   XYZ weight 15, T 2: both heads / PnP head only (regression losses 0) (2026-12-20)
 #   densex15t1 / densex20t1 / densex30t1 / densex50t1   XYZ L1 weight 15 / 20 / 30 / 50, translation weight 1 (2026-12-17)
+#   nhs1 / nhs1l  no regression head, mask / XYZ weights 1, symmetric XYZ targets picked from the predicted
+#               map (--dense_symmetry_choice xyz), ViT-B/384 / ViT-L/512 (Exp 4, 2026-12-24)
 #   densex5noaug  no pixel augmentation; rectangles and T weight 2 kept (2026-12-13)
 #   densex5j15   box jitter 15 % (default 10 %)
 #   densex5op8   occlusion rectangles with p 0.8 (default 0.5)
@@ -81,7 +83,7 @@ MODES=${MODES:-"dr pnp pnp_init dr_rot_pnp_t"}
 VARIANTS=" dense densex5 densexl densesym densesymx5 densesymx5l densesymx5h densex5l densex10 densex5m05
 densex5m20 densex5m50 densex5r05 densex5r20 densex5j15 densex5op8 densex5obig densex5ocut
 densex5real densex5ochide densex5ocmask densex5nosymrot densex5both densex5d128 densesymx5real densesymx5lreal
-densex5t1 densex5t5 densex2w nhx05 nhx1 nhx5 nhx15 nhx30 nhm025 nhm05 nhm2w nhm5 densex5noaug densex1t1 densex2t1 densex10t1 densexlt1 densex15t1 densex20t1 densex30t1 densex50t1 densex5r0 densex5t0 densex5rt0 densesymx5c1 densesymx5c5 densesymx5c25 densesymx5c100 densex15 densex15rt0 densex1rt0 "
+densex5t1 densex5t5 densex2w nhs1 nhs1l nhx05 nhx1 nhx5 nhx15 nhx30 nhm025 nhm05 nhm2w nhm5 densex5noaug densex1t1 densex2t1 densex10t1 densexlt1 densex15t1 densex20t1 densex30t1 densex50t1 densex5r0 densex5t0 densex5rt0 densesymx5c1 densesymx5c5 densesymx5c25 densesymx5c100 densex15 densex15rt0 densex1rt0 "
 VARIANTS=" $(echo $VARIANTS) "
 v=$1 base=$1 seed=0
 if [[ $VARIANTS != *" $v "* && $v == *2 ]]; then
@@ -124,6 +126,10 @@ case $base in
     nhx5) XYZ_W=5; extra=(--no_regression_head --selection_metric val_loss) ;;
     nhx15) XYZ_W=15; extra=(--no_regression_head --selection_metric val_loss) ;;
     nhx30) XYZ_W=30; extra=(--no_regression_head --selection_metric val_loss) ;;
+    # M18.10 PnP head only, symmetric XYZ targets picked from the predicted map; nhs1l = ViT-L/512
+    nhs1) extra=(--no_regression_head --selection_metric val_loss --dense_symmetric_xyz --dense_symmetry_choice xyz) ;;
+    nhs1l) VIT=vit_l_16_512
+           extra=(--no_regression_head --selection_metric val_loss --dense_symmetric_xyz --dense_symmetry_choice xyz) ;;
     nhm025) XYZ_W=1; MASK_W=0.25; extra=(--no_regression_head --selection_metric val_loss) ;;  # M18.9 mask-weight sweep
     nhm05) XYZ_W=1; MASK_W=0.5; extra=(--no_regression_head --selection_metric val_loss) ;;
     nhm2w) XYZ_W=1; MASK_W=2; extra=(--no_regression_head --selection_metric val_loss) ;;
@@ -173,8 +179,8 @@ if [[ ! -e $out/TRAINED ]]; then
     touch "$out/TRAINED"
 fi
 NOHEAD=()
-if [[ $base == nh[xm]* ]]; then  # M18.9: no regression head, so only the PnP pose exists
-    MODES=pnp
+if [[ $base == nh[xms]* ]]; then  # M18.9: no regression head, so only the PnP pose exists
+    [[ -z ${MODES// } ]] || MODES=pnp  # blank = no evaluation (tests, smoke runs)
     NOHEAD=(--no_regression_head)
 fi
 EVAL=(.venv/bin/python src/bop_evaluate.py --dataset "$DATASET" --model_weights "$out/last.pt"

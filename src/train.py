@@ -349,6 +349,7 @@ def train(
         object_conditioning=args.object_conditioning,
         dense_heads=args.dense_heads,
         dense_size=args.dense_size,
+        regression_head=not args.no_regression_head,
     ).to(device)
 
     # Set basic torch inductor optimization flags (always applied for better performance)
@@ -728,7 +729,9 @@ def train(
     best_score = -float("inf")
     # BOP (M5): symmetric ADD(-S)/MSSD/MSPD on the GPU during validation
     pose_metrics = (
-        BOPPoseMetrics(
+        None
+        if args.no_regression_head  # M18.9: the in-training BOP pose needs the regression head
+        else BOPPoseMetrics(
             default_bop_root(),
             bop_config(args)["models_dataset"],
             bop_config(args)["obj_ids"],
@@ -876,9 +879,15 @@ def train(
             dense=args.dense_heads,
             mask_loss_weight=args.mask_loss_weight,
             xyz_loss_weight=args.xyz_loss_weight,
+            regression_head=not args.no_regression_head,
             symmetric_xyz=args.dense_symmetric_xyz,
             xyz_centre=xyz_extents[0],
             xyz_half=xyz_extents[1],
+            consistency_weight=args.consistency_loss_weight,
+            consistency_detach=args.consistency_detach,
+            consistency_warmup_epochs=args.consistency_warmup_epochs,
+            depth_mode=args.depth_mode,
+            crop_scale=args.crop_scale,
         )
 
         train_start = time.time()
@@ -919,6 +928,7 @@ def train(
             depth_mode=args.depth_mode,
             pose_metrics=pose_metrics,
             dense=args.dense_heads,
+            regression_head=not args.no_regression_head,
             symmetry_criterion=rotation_criterion if args.dense_symmetric_xyz else None,
             xyz_centre=xyz_extents[0],
             xyz_half=xyz_extents[1],
@@ -1072,7 +1082,11 @@ if __name__ == "__main__":
     if args.depth_mode is None:
         args.depth_mode = "site" if args.dataset in BOP_DATASETS else "legacy"
     if args.selection_metric is None:
-        args.selection_metric = "bop_score" if args.dataset in BOP_DATASETS else "val_loss"
+        args.selection_metric = (
+            "bop_score"
+            if args.dataset in BOP_DATASETS and not args.no_regression_head
+            else "val_loss"
+        )
     if args.selection_metric == "bop_score" and args.dataset not in BOP_DATASETS:
         parser.error("--selection_metric bop_score needs a BOP dataset")
     if args.dense_heads and args.dataset not in BOP_DATASETS:
@@ -1093,6 +1107,17 @@ if __name__ == "__main__":
         )
     if args.bop_occlusion_targets != "keep" and not (args.dense_heads and args.bop_occlusion_aug):
         parser.error("--bop_occlusion_targets needs --dense_heads and --bop_occlusion_aug")
+    if args.consistency_loss_weight > 0 and not (args.dense_heads and args.dataset in BOP_DATASETS):
+        parser.error("--consistency_loss_weight needs --dense_heads and a BOP dataset")
+    if args.no_regression_head and args.selection_metric == "bop_score":
+        parser.error("--no_regression_head cannot use --selection_metric bop_score (needs the pose)")
+    if args.no_regression_head and not (args.dense_heads and args.dataset in BOP_DATASETS):
+        parser.error("--no_regression_head needs --dense_heads and a BOP dataset")
+    if args.no_regression_head and (args.dense_symmetric_xyz or args.consistency_loss_weight > 0):
+        parser.error(
+            "--no_regression_head cannot be combined with --dense_symmetric_xyz (the symmetry is "
+            "picked from the predicted rotation) or --consistency_loss_weight (needs the pose)"
+        )
     if args.dense_symmetric_xyz and not (args.dense_heads and args.symmetric_rotation_loss):
         parser.error("--dense_symmetric_xyz needs --dense_heads and --symmetric_rotation_loss")
     # Validate bbox_crop_percent

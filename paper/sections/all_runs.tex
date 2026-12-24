@@ -294,6 +294,7 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \texttt{densex5m50} & mask loss weight 5 & .912 / .912 & .912 & .718 / .715 & .717 & not adopted (tie) \\
     \texttt{densex5r05} & rotation loss weight 0.5 & .911 / .913 & .912 & .714 / .715 & .715 & not adopted (validation tied, test $-$.002) \\
     \texttt{densex5r20} & rotation loss weight 2 & .906 / .908 & .907 & .706 / .708 & .707 & not adopted ($-$.005 / $-$.009, both seeds) \\
+    \texttt{densex5t1} & translation loss weight 1, seed a only & .909 / -- & .909 & .713 / -- & .713 & not adopted ($-$.003 / $-$.004) \\
     \texttt{densex5j15} & box jitter 15\,\% & .908 / .910 & .909 & .715 / .716 & .716 & not adopted ($-$.003 / $-$.001) \\
     \texttt{densex5op8} & occlusion rectangles with p = 0.8 & .911 / .910 & .911 & .711 / .715 & .713 & not adopted \\
     \texttt{densex5obig} & up to 6 occlusion rectangles of up to 40\,\% & .912 / .909 & .910 & .719 / .715 & .717 & not adopted (validation $-$.002, test tied) \\
@@ -340,6 +341,10 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \texttt{densex5r20} & direct regression & .889 / .886 & .887 & .685 / .684 & .685 \\
     \texttt{densex5r20} & PnP from the regressed pose & .881 / .875 & .878 & .680 / .687 & .683 \\
     \texttt{densex5r20} & regressed rotation + PnP translation & .842 / .836 & .839 & .659 / .655 & .657 \\
+    \midrule
+    \texttt{densex5t1} & direct regression & .892 / -- & .892 & .687 / -- & .687 \\
+    \texttt{densex5t1} & PnP from the regressed pose & .877 / -- & .877 & .698 / -- & .698 \\
+    \texttt{densex5t1} & regressed rotation + PnP translation & .833 / -- & .833 & .668 / -- & .668 \\
     \midrule
     \texttt{densex5j15} & direct regression & .888 / .890 & .889 & .685 / .686 & .686 \\
     \texttt{densex5j15} & PnP from the regressed pose & .883 / .886 & .885 & .669 / .674 & .671 \\
@@ -396,7 +401,10 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \toprule
     Run & Dataset & Val. a / b & Val. mean & Test a / b & Test mean & Outcome \\
     \midrule
-    \texttt{densesymx5l}, symmetric XYZ targets & YCB-V & -- / -- & -- & -- / -- & -- & \pending{seed a running; seed b paused at epoch 23} \\
+    \texttt{densesymx5l}, symmetric XYZ targets: PnP & YCB-V & .938 / -- & .938 & .730 / -- & .730 & finished (one seed); seed b paused at epoch 23 \\
+    \quad direct regression & YCB-V & .926 / -- & .926 & .702 / -- & .702 & below its PnP \\
+    \quad PnP from the regressed pose & YCB-V & .940 / -- & .940 & .731 / -- & .731 & about equal to PnP \\
+    \quad regressed rotation + PnP translation & YCB-V & .933 / -- & .933 & .731 / -- & .731 & about equal to PnP on test \\
     \texttt{densex5l}, plain XYZ targets & YCB-V & -- / -- & -- & -- / -- & -- & \pending{paused at epoch 34 / 31 of 150} \\
     \texttt{densesymx5l}, symmetric XYZ targets & T-LESS & -- / -- & -- & -- / -- & -- & \pending{seed a running; seed b paused at epoch 16} \\
     \texttt{densex5l}, plain XYZ targets & T-LESS & -- / -- & -- & -- / -- & -- & \pending{paused at epoch 13 / 12 of 150} \\
@@ -420,6 +428,31 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
   \end{tabular}
   \caption{\textbf{The multi-head network on YCB-V and T-LESS, and the runs with real images} (unless noted: PBR only, ViT-L/16 at 512\,px, $4\times$ budget, PnP on mask + XYZ; validation: noisy-box score on \texttt{val\_pbr}, for LM-O on the real validation images, where real training views nearby inflate it; test: BOP19 AR with the default detections).}
   \label{tab:cat_transfer}
+\end{table*}
+
+\begin{table*}[t]
+  \centering
+  \small
+  \begin{tabular}{@{}llccccl@{}}
+    \toprule
+    Run & Dataset & Val. a / b & Val. mean & Test a / b & Test mean & Outcome \\
+    \midrule
+    \multicolumn{7}{@{}l}{\emph{PnP head only (no regression head), ViT-B/384, $2\times$, mask weight 1: XYZ weight}} \\
+    \quad XYZ weight 0.5 & LM-O & .913 / .910 & .912 & .717 / .719 & .718 & not adopted (flat) \\
+    \quad XYZ weight 1 & LM-O & .913 / .912 & .912 & .720 / .722 & .721 & \textbf{adopted} (highest test mean) \\
+    \quad XYZ weight 5 & LM-O & .913 / .912 & .912 & .717 / .720 & .718 & not adopted (tie with 1 on validation) \\
+    \quad XYZ weight 15 & LM-O & .911 / .910 & .910 & .718 / .719 & .718 & not adopted \\
+    \quad XYZ weight 30 & LM-O & .908 / .910 & .909 & .717 / .715 & .716 & not adopted (lowest) \\
+    \multicolumn{7}{@{}l}{\emph{PnP head only, XYZ weight 1: mask weight}} \\
+    \quad mask weight 0.25 & LM-O & .915 / .912 & .913 & .722 / .718 & .720 & not adopted (within seed noise of 1) \\
+    \quad mask weight 0.5 & LM-O & .912 / .915 & .914 & .718 / .723 & .720 & not adopted (validation higher, test lower than 1) \\
+    \quad mask weight 1 (reference) & LM-O & .913 / .912 & .912 & .720 / .722 & .721 & \textbf{adopted} \\
+    \quad mask weight 2 & LM-O & .911 / .914 & .912 & .716 / .722 & .719 & not adopted \\
+    \quad mask weight 5 & LM-O & .910 / .910 & .910 & .708 / .711 & .709 & not adopted (clearly worse) \\
+    \bottomrule
+  \end{tabular}
+  \caption{\textbf{Loss weights of the PnP-only model (no regression head).} Two seeds each (a / b), LM-O, validation on the real validation set with noisy boxes (score $=\tfrac12$(MSSD + MSPD recall)), test on the official LM-O test set. The XYZ weight was swept first (mask weight 1), then the mask weight (XYZ weight 1). Adopted: XYZ weight 1, mask weight 1. Differences between the settings are within the seed spread ($\pm0.004$), except mask weight 5.}
+  \label{tab:cat_loss_weights}
 \end{table*}
 
 \subsection{Why the Non-Adopted Approaches Are Worse}

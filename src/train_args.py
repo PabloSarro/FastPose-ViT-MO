@@ -427,6 +427,26 @@ def build_parser() -> argparse.ArgumentParser:
         help="M18.7: weight of the rotation loss in the total training loss",
     )
     parser.add_argument(
+        "--consistency_loss_weight",
+        type=float,
+        default=0.0,
+        help="M18.8: weight of the reprojection consistency between the regression pose and the "
+        "predicted XYZ map (needs --dense_heads and a BOP dataset); 0 = off",
+    )
+    parser.add_argument(
+        "--consistency_detach",
+        choices=("none", "xyz", "pose"),
+        default="none",
+        help="M18.8: hold the XYZ map ('xyz') or the regression pose ('pose') constant in the "
+        "consistency loss; 'none' trains both heads",
+    )
+    parser.add_argument(
+        "--consistency_warmup_epochs",
+        type=float,
+        default=10.0,
+        help="M18.8: the consistency weight ramps linearly from 0 over this many epochs (0 = none)",
+    )
+    parser.add_argument(
         "--dense_heads",
         action="store_true",
         help="BOP (M18): add the decoder on the patch tokens (visible mask + normalised object "
@@ -434,6 +454,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--dense_size", type=int, default=64, help="M18: side of the dense outputs / targets"
+    )
+    parser.add_argument(
+        "--no_regression_head",
+        action="store_true",
+        help="M18.9: no translation / rotation head; the pose is PnP on the dense outputs "
+        "(needs --dense_heads, no --dense_symmetric_xyz, a BOP dataset)",
     )
     parser.add_argument(
         "--dense_symmetric_xyz",

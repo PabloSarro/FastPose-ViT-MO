@@ -17,6 +17,7 @@
 #   dense     mask BCE weight 1, XYZ L1 weight 1
 #   densex5   XYZ L1 weight 5  (the XYZ term is small next to the pose losses)
 #   densexl   XYZ L1 weight 0.2
+#   densex2w  XYZ L1 weight 2 (2026-12-13)
 #   densesym  as dense, with the XYZ target of the symmetric pose the rotation loss picks
 #             (--dense_symmetric_xyz, M18.6a; eggbox / glue on LM-O)
 #   densesymx5  symmetric XYZ targets and XYZ L1 weight 5 (both adopted 2026-11-21)
@@ -28,6 +29,19 @@
 #   densex10     XYZ L1 weight 10
 #   densex5m05 / densex5m20 / densex5m50   mask BCE weight 0.5 / 2 / 5
 #   densex5r05 / densex5r20                rotation loss weight 0.5 / 2
+#   densex5t1 / densex5t5                  translation loss weight 1 / 5 (reference 2; 2026-12-13)
+# 2026-12-16 (presentation: Exp 2 and the XYZ sweep at translation weight 1, T weight 2 only in Exp 3):
+#   densex1t1 / densex2t1 / densex10t1 / densexlt1   XYZ L1 weight 1 / 2 / 10 / 0.2, translation weight 1
+#               (XYZ 5 with weight 1 is densex5t1)
+#   densex5r0 / densex5t0 / densex5rt0   rotation / translation / both regression losses off (weight 0), from densex5
+#               (XYZ 5, T 2): the pose comes from PnP only; the regression head is untrained in the last (2026-12-18)
+#   densesymx5c1 / densesymx5c5 / densesymx5c25 / densesymx5c100   densesymx5 + reprojection consistency between the regression
+#               pose and the XYZ map (--consistency_loss_weight 1 / 5 / 25 / 100, src/engine.py M18.8; 2026-12-18)
+#   densex1rt0   PnP head only as Exp 2: mask / XYZ weights 1, regression losses 0 (2 seeds, 2026-12-20; the
+#               both-heads pair is densex1t1 / densex1t12)
+#   densex15 / densex15rt0   XYZ weight 15, T 2: both heads / PnP head only (regression losses 0) (2026-12-20)
+#   densex15t1 / densex20t1 / densex30t1 / densex50t1   XYZ L1 weight 15 / 20 / 30 / 50, translation weight 1 (2026-12-17)
+#   densex5noaug  no pixel augmentation; rectangles and T weight 2 kept (2026-12-13)
 #   densex5j15   box jitter 15 % (default 10 %)
 #   densex5op8   occlusion rectangles with p 0.8 (default 0.5)
 #   densex5obig  up to 6 rectangles of up to 40 % of the side (default 4, 30 %)
@@ -66,7 +80,8 @@ MODES=${MODES:-"dr pnp pnp_init dr_rot_pnp_t"}
 (( $# == 1 )) || { echo "usage: $0 VARIANT[2]"; exit 5; }
 VARIANTS=" dense densex5 densexl densesym densesymx5 densesymx5l densesymx5h densex5l densex10 densex5m05
 densex5m20 densex5m50 densex5r05 densex5r20 densex5j15 densex5op8 densex5obig densex5ocut
-densex5real densex5ochide densex5ocmask densex5nosymrot densex5both densex5d128 densesymx5real densesymx5lreal "
+densex5real densex5ochide densex5ocmask densex5nosymrot densex5both densex5d128 densesymx5real densesymx5lreal
+densex5t1 densex5t5 densex2w nhx05 nhx1 nhx5 nhx15 nhx30 nhm025 nhm05 nhm2w nhm5 densex5noaug densex1t1 densex2t1 densex10t1 densexlt1 densex15t1 densex20t1 densex30t1 densex50t1 densex5r0 densex5t0 densex5rt0 densesymx5c1 densesymx5c5 densesymx5c25 densesymx5c100 densex15 densex15rt0 densex1rt0 "
 VARIANTS=" $(echo $VARIANTS) "
 v=$1 base=$1 seed=0
 if [[ $VARIANTS != *" $v "* && $v == *2 ]]; then
@@ -78,6 +93,7 @@ case $base in
     dense)   ;;
     densex5) XYZ_W=5 ;;
     densexl) XYZ_W=0.2 ;;
+    densex2w) XYZ_W=2 ;;
     densesym) extra=(--dense_symmetric_xyz) ;;
     densesymx5) XYZ_W=5; extra=(--dense_symmetric_xyz) ;;
     densesymx5l) XYZ_W=5; VIT=vit_l_16_512; extra=(--dense_symmetric_xyz) ;;
@@ -89,6 +105,36 @@ case $base in
     densex5m50) XYZ_W=5 MASK_W=5 ;;
     densex5r05) XYZ_W=5; extra=(--rotation_loss_weight 0.5) ;;
     densex5r20) XYZ_W=5; extra=(--rotation_loss_weight 2) ;;
+    densex5t1) XYZ_W=5; extra=(--translation_loss_weight 1) ;;
+    densex5t5) XYZ_W=5; extra=(--translation_loss_weight 5) ;;
+    densex1t1) XYZ_W=1; extra=(--translation_loss_weight 1) ;;
+    densex2t1) XYZ_W=2; extra=(--translation_loss_weight 1) ;;
+    densex10t1) XYZ_W=10; extra=(--translation_loss_weight 1) ;;
+    densexlt1) XYZ_W=0.2; extra=(--translation_loss_weight 1) ;;
+    densex5r0) XYZ_W=5; extra=(--rotation_loss_weight 0) ;;
+    densex5t0) XYZ_W=5; extra=(--translation_loss_weight 0) ;;
+    densex5rt0) XYZ_W=5; extra=(--rotation_loss_weight 0 --translation_loss_weight 0) ;;
+    densesymx5c1) XYZ_W=5; extra=(--dense_symmetric_xyz --consistency_loss_weight 1) ;;
+    densesymx5c5) XYZ_W=5; extra=(--dense_symmetric_xyz --consistency_loss_weight 5) ;;
+    densesymx5c25) XYZ_W=5; extra=(--dense_symmetric_xyz --consistency_loss_weight 25) ;;
+    densesymx5c100) XYZ_W=5; extra=(--dense_symmetric_xyz --consistency_loss_weight 100) ;;
+    densex1rt0) XYZ_W=1; extra=(--rotation_loss_weight 0 --translation_loss_weight 0) ;;
+    nhx05) XYZ_W=0.5; extra=(--no_regression_head --selection_metric val_loss) ;;  # M18.9 PnP head only
+    nhx1) XYZ_W=1; extra=(--no_regression_head --selection_metric val_loss) ;;
+    nhx5) XYZ_W=5; extra=(--no_regression_head --selection_metric val_loss) ;;
+    nhx15) XYZ_W=15; extra=(--no_regression_head --selection_metric val_loss) ;;
+    nhx30) XYZ_W=30; extra=(--no_regression_head --selection_metric val_loss) ;;
+    nhm025) XYZ_W=1; MASK_W=0.25; extra=(--no_regression_head --selection_metric val_loss) ;;  # M18.9 mask-weight sweep
+    nhm05) XYZ_W=1; MASK_W=0.5; extra=(--no_regression_head --selection_metric val_loss) ;;
+    nhm2w) XYZ_W=1; MASK_W=2; extra=(--no_regression_head --selection_metric val_loss) ;;
+    nhm5) XYZ_W=1; MASK_W=5; extra=(--no_regression_head --selection_metric val_loss) ;;
+    densex15) XYZ_W=15 ;;
+    densex15rt0) XYZ_W=15; extra=(--rotation_loss_weight 0 --translation_loss_weight 0) ;;
+    densex15t1) XYZ_W=15; extra=(--translation_loss_weight 1) ;;
+    densex20t1) XYZ_W=20; extra=(--translation_loss_weight 1) ;;
+    densex30t1) XYZ_W=30; extra=(--translation_loss_weight 1) ;;
+    densex50t1) XYZ_W=50; extra=(--translation_loss_weight 1) ;;
+    densex5noaug) XYZ_W=5; extra=(--no_pixel_augmentation) ;;
     densex5j15) XYZ_W=5; extra=(--bbox_crop_percent 15) ;;
     densex5op8) XYZ_W=5; extra=(--bop_occlusion_p 0.8) ;;
     densex5obig) XYZ_W=5; extra=(--bop_occlusion_max_holes 6 --bop_occlusion_max_size 0.4) ;;
@@ -126,9 +172,14 @@ if [[ ! -e $out/TRAINED ]]; then
         --bop_epoch_samples "$SPE" --bop_sampler_seed "$seed" "${extra[@]}"
     touch "$out/TRAINED"
 fi
+NOHEAD=()
+if [[ $base == nh[xm]* ]]; then  # M18.9: no regression head, so only the PnP pose exists
+    MODES=pnp
+    NOHEAD=(--no_regression_head)
+fi
 EVAL=(.venv/bin/python src/bop_evaluate.py --dataset "$DATASET" --model_weights "$out/last.pt"
       --vit_model "$VIT" --depth_mode "$DEPTH" --object_conditioning "$COND" --dense_heads
-      --dense_size "$DENSE")
+      --dense_size "$DENSE" ${NOHEAD[@]+"${NOHEAD[@]}"})
 for mode in $MODES; do
     if (( GT_VAL )) && [[ ! -e $out/eval_val_$mode/DONE ]]; then
         echo "== $v: eval validation, GT boxes, $mode ($(date '+%F %T'))"

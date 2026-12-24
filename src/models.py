@@ -259,6 +259,7 @@ class FastPoseViT(nn.Module):
         object_conditioning: str = "heads",
         dense_heads: bool = False,
         dense_size: int = 64,
+        regression_head: bool = True,
     ):
         """
         Model initialization
@@ -301,6 +302,10 @@ class FastPoseViT(nn.Module):
         self.object_tokens = num_objects > 1 and object_conditioning in ("token", "both")
         self.out_dim_translation = out_dim_translation
         self.out_dim_rotation = out_dim_rotation
+        # M18.9: without the regression head the pose comes from the dense outputs only (PnP)
+        self.regression_head = regression_head
+        if not regression_head and not dense_heads:
+            raise ValueError("regression_head=False needs dense_heads=True (the pose is PnP)")
         if self.object_heads:
             # One set of outputs per object; the sample's object is selected in forward
             out_dim_translation *= num_objects
@@ -405,7 +410,9 @@ class FastPoseViT(nn.Module):
         self.merge_outputs = merge_outputs
         self.no_mlp = no_mlp
 
-        if no_mlp:
+        if not regression_head:
+            self.output = self.translation = self.rotation = None
+        elif no_mlp:
             # Direct projection without MLP layers
             if merge_outputs:
                 out_dim = out_dim_translation + out_dim_rotation
@@ -530,6 +537,8 @@ class FastPoseViT(nn.Module):
         """
         if return_dense and self.dense is None:
             raise ValueError("return_dense needs a model built with dense_heads=True")
+        if not return_dense and not self.regression_head:
+            raise ValueError("a model without the regression head only returns (None, dense)")
         tokens = None
         if self.object_tokens:
             if obj_idx is None:
@@ -548,7 +557,7 @@ class FastPoseViT(nn.Module):
         if return_dense:
             x, tokens = x  # class-token features, patch tokens
 
-        pose = self._pose_output(x, obj_idx)
+        pose = self._pose_output(x, obj_idx) if self.regression_head else None
         if not return_dense:
             return pose
         dense = self.dense(tokens)

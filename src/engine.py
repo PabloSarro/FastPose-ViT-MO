@@ -21,6 +21,7 @@ from src.utils import (
     get_absolute_orientation,
     rotation_matrix_to_6d,
     quaternion_to_rotation_matrix,
+    get_rotation_matrix,
 )
 from src.losses import SymmetricRotation6DLoss, dense_losses
 from src.metrics import compute_metrics
@@ -49,11 +50,21 @@ class TrainingConfig:
     dense: bool = False
     mask_loss_weight: float = 1.0
     xyz_loss_weight: float = 1.0
+    # M18.9: False = the model has no regression head (pose from PnP only): no pose losses
+    regression_head: bool = True
     # M18.6a: XYZ target of the symmetry the rotation loss picks (needs SymmetricRotation6DLoss
     # as rotation_criterion); the model-box centre / half-extent tensors (n_obj, 3) on the device
     symmetric_xyz: bool = False
     xyz_centre: Optional[torch.Tensor] = None
     xyz_half: Optional[torch.Tensor] = None
+    # M18.8 reprojection consistency between the regression pose and the predicted XYZ map
+    # (weight 0 = off). detach: "none" (both heads get gradient), "xyz" (the XYZ map is a constant:
+    # the regression head learns from it) or "pose" (the pose is a constant: the XYZ head learns).
+    consistency_weight: float = 0.0
+    consistency_detach: str = "none"
+    consistency_warmup_epochs: float = 10.0  # the weight ramps linearly from 0 over these epochs
+    depth_mode: str = "site"
+    crop_scale: float = 1.0
 
 
 @dataclass
@@ -70,6 +81,7 @@ class ValidationConfig:
     pose_metrics: Optional[object] = None
     # M18: also report the dense losses and mask IoU (they are not part of the validation loss)
     dense: bool = False
+    regression_head: bool = True  # M18.9: False = no pose metrics (the model has no pose output)
     # M18.6a: SymmetricRotation6DLoss (the training one) to pick the XYZ target's symmetry, + extents
     symmetry_criterion: Optional[object] = None
     xyz_centre: Optional[torch.Tensor] = None
@@ -132,6 +144,8 @@ def forward_dense(
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """forward_model for a model with dense heads: (translations, rotations, dense (B, 4, S, S))."""
     output, dense = model(images, obj_idx, return_dense=True)
+    if output is None:  # M18.9: no regression head
+        return None, None, dense
     if merge_outputs:
         return output[:, :3], output[:, 3:], dense
     return output[0], output[1], dense
@@ -142,6 +156,101 @@ def dense_targets_of(batch: dict, device: torch.device) -> tuple:
     if "mask" not in batch:
         raise KeyError("dense heads need dense targets: build the BOPDataset with dense_size > 0")
     return tuple(batch[k].to(device, non_blocking=True) for k in ("mask", "xyz", "xyz_valid"))
+
+
+def consistency_weight_at(config: "TrainingConfig", epoch: int, progress: float) -> float:
+    """Consistency weight at `epoch` (0-based) and the fraction `progress` of it: linear warm-up."""
+    if config.consistency_warmup_epochs <= 0:
+        return config.consistency_weight
+    ramp = (epoch + progress) / config.consistency_warmup_epochs
+    return config.consistency_weight * min(1.0, ramp)
+
+
+def crop_pixel_grid(bboxes: torch.Tensor, size: int, crop_scale: float = 1.0) -> torch.Tensor:
+    """K coordinates (u, v) of the centres of the size x size dense cells of each crop (B, size*size, 2).
+
+    Same map as src.pnp.dense_correspondences: u = (x - M[0, 2]) / M[0, 0] + 0.5 with the
+    crop_warp_matrix of the box, for the cell index x (and likewise v).
+    """
+    from src.bop_dataset import crop_warp_matrix
+
+    idx = torch.arange(size, dtype=torch.float64)
+    vv, uu = torch.meshgrid(idx, idx, indexing="ij")
+    out = []
+    for box in bboxes.detach().cpu().double().tolist():
+        M = crop_warp_matrix(box, size, crop_scale)
+        out.append(
+            torch.stack(
+                [(uu - M[0, 2]) / M[0, 0] + 0.5, (vv - M[1, 2]) / M[1, 1] + 0.5], dim=-1
+            ).reshape(-1, 2)
+        )
+    return torch.stack(out).to(device=bboxes.device, dtype=torch.float32)
+
+
+def reprojection_consistency(
+    pred_translations: torch.Tensor,
+    pred_rotations_6d: torch.Tensor,
+    pred_dense: torch.Tensor,
+    mask: torch.Tensor,
+    valid: torch.Tensor,
+    bboxes: torch.Tensor,
+    K: torch.Tensor,
+    diameter: torch.Tensor | None,
+    centre: torch.Tensor,
+    half: torch.Tensor,
+    depth_mode: str = "site",
+    crop_scale: float = 1.0,
+    detach: str = "none",
+    huber: float = 0.05,
+    max_err: float = 0.25,
+) -> torch.Tensor:
+    """M18.8: do the regression pose and the predicted XYZ map agree in the image?
+
+    The pose recovered from the regression head (translation targets U and apparent rotation R',
+    as in validation) moves the predicted object points of the pixels of the true mask into the
+    camera; their projection must fall on the pixel they come from. Differentiable in both heads.
+
+    Args:
+        pred_translations: Raw predicted U (B, 3); pred_rotations_6d: raw 6D rotation (B, 6).
+        pred_dense: (B, 4, S, S) network output (channels 1-3: normalised XYZ).
+        mask, valid: True visible mask and "XYZ defined" maps (B, 1, S, S).
+        bboxes: Crop boxes (B, 4) in K coordinates; K: (B, 3, 3); diameter: (B,) or None.
+        centre, half: Per-sample model-box centre / half-extent in mm (B, 3).
+        detach: "none", "xyz" or "pose" (which side is held constant).
+
+    Returns:
+        Mean over the pixels of the Huber loss of the reprojection distance / box side, with the
+        distance clamped at max_err box sides.
+    """
+    with autocast("cuda", enabled=False):
+        U = pred_translations.float()
+        R6 = pred_rotations_6d.float()
+        xyz = pred_dense[:, 1:4].float()
+        if detach == "pose":
+            U, R6 = U.detach(), R6.detach()
+        if detach == "xyz":
+            xyz = xyz.detach()
+        bboxes = bboxes.float()
+        T = bbox_relative_translation_to_translation(
+            U, bboxes, None, K=K, depth_mode=depth_mode, diameter=diameter
+        )
+        q = rotation_matrix_to_quaternion(get_rotation_matrix(R6))
+        R = quaternion_to_rotation_matrix(get_absolute_orientation(T, q))
+        size = xyz.shape[-1]
+        pts = xyz.flatten(2).transpose(1, 2) * half[:, None, :] + centre[:, None, :]  # (B, N, 3) mm
+        cam = pts @ R.transpose(1, 2) + T[:, None, :]
+        z = cam[..., 2].clamp(min=1.0)
+        fx, fy = K[:, 0, 0, None], K[:, 1, 1, None]
+        cx, cy = K[:, 0, 2, None], K[:, 1, 2, None]
+        proj = torch.stack([cam[..., 0] / z * fx + cx, cam[..., 1] / z * fy + cy], dim=-1)
+        uv = crop_pixel_grid(bboxes, size, crop_scale)
+        side = (bboxes[:, 2:] - bboxes[:, :2]).amax(dim=1)[:, None]  # (B, 1)
+        # clamped: with the untrained XYZ head the points lie anywhere (even behind the camera) and an
+        # unbounded error blew up the first epoch of the first runs (2026-12-18, consistency 12 to 23)
+        err = ((proj - uv).norm(dim=-1) / side).clamp(max=max_err)
+        hub = torch.where(err < huber, 0.5 * err * err / huber, err - 0.5 * huber)
+        w = (mask * valid).flatten(1).float()
+        return (hub * w).sum() / w.sum().clamp(min=1.0)
 
 
 def symmetric_xyz_target(
@@ -527,7 +636,7 @@ def train_epoch(
     # Use global iteration counter from config
     current_iteration = config.global_iteration_start
     is_6d_rotation_loss = config.rotation_loss_type and "6d" in config.rotation_loss_type
-    dense_sums = torch.zeros(2, device=device)  # M18: summed mask BCE and XYZ L1
+    dense_sums = torch.zeros(3, device=device)  # M18: summed mask BCE, XYZ L1, M18.8 consistency
 
     for batch_idx, batch in enumerate(train_loader):
         batch = unpack_batch(batch)
@@ -560,31 +669,35 @@ def train_epoch(
                     model, images, obj_idx, config.merge_outputs
                 )
 
-            # Process rotations based on loss type
-            if isinstance(rotation_criterion, SymmetricRotation6DLoss) and (
-                rotation_criterion.has_offsets
-            ):
-                # M8: symmetries that also shift the model (YCB-V clamps): the translation label
-                # follows the symmetric pose the rotation loss picks
-                loss_rotation, translations = rotation_criterion.pose_loss(
-                    pred_rotations,
-                    obj_idx,
-                    *(batch[k].to(device, non_blocking=True) for k in SYMMETRIC_POSE_KEYS),
-                )
-            elif isinstance(rotation_criterion, SymmetricRotation6DLoss):
-                loss_rotation = rotation_criterion(pred_rotations, rotations, obj_idx)
-            elif is_6d_rotation_loss:
-                target_rotations_6d = rotation_matrix_to_6d(rotations)
-                loss_rotation = rotation_criterion(pred_rotations, target_rotations_6d)
-            else:
-                pred_rotations = process_rotation(pred_rotations, config.rotation_format)
-                loss_rotation = rotation_criterion(pred_rotations, rotations)
+            if config.regression_head:
+                # Process rotations based on loss type
+                if isinstance(rotation_criterion, SymmetricRotation6DLoss) and (
+                    rotation_criterion.has_offsets
+                ):
+                    # M8: symmetries that also shift the model (YCB-V clamps): the translation label
+                    # follows the symmetric pose the rotation loss picks
+                    loss_rotation, translations = rotation_criterion.pose_loss(
+                        pred_rotations,
+                        obj_idx,
+                        *(batch[k].to(device, non_blocking=True) for k in SYMMETRIC_POSE_KEYS),
+                    )
+                elif isinstance(rotation_criterion, SymmetricRotation6DLoss):
+                    loss_rotation = rotation_criterion(pred_rotations, rotations, obj_idx)
+                elif is_6d_rotation_loss:
+                    target_rotations_6d = rotation_matrix_to_6d(rotations)
+                    loss_rotation = rotation_criterion(pred_rotations, target_rotations_6d)
+                else:
+                    pred_rotations = process_rotation(pred_rotations, config.rotation_format)
+                    loss_rotation = rotation_criterion(pred_rotations, rotations)
 
-            loss_translation = translation_criterion(pred_translations, translations, bboxes)
-            total_loss = (
-                config.translation_loss_weight * loss_translation
-                + config.rotation_loss_weight * loss_rotation
-            )
+                loss_translation = translation_criterion(pred_translations, translations, bboxes)
+                total_loss = (
+                    config.translation_loss_weight * loss_translation
+                    + config.rotation_loss_weight * loss_rotation
+                )
+            else:  # M18.9: PnP only, no pose loss
+                loss_translation = loss_rotation = torch.zeros((), device=device)
+                total_loss = loss_translation
             if config.dense:
                 mask, xyz, valid = dense_targets_of(batch, device)
                 if config.symmetric_xyz:
@@ -598,7 +711,22 @@ def train_epoch(
                     + config.mask_loss_weight * loss_mask
                     + config.xyz_loss_weight * loss_xyz
                 )
-                dense_sums += torch.stack([loss_mask.detach(), loss_xyz.detach()])
+                loss_cons = torch.zeros((), device=device)
+                if config.consistency_weight > 0:
+                    ids = obj_idx.to(device)
+                    loss_cons = reprojection_consistency(
+                        pred_translations, pred_rotations, pred_dense, mask, valid,
+                        bboxes.to(device), batch["K"].to(device),
+                        batch["diameter"].to(device) if batch["diameter"] is not None else None,
+                        config.xyz_centre[ids], config.xyz_half[ids],
+                        config.depth_mode, config.crop_scale, config.consistency_detach,
+                    )
+                    total_loss = total_loss + loss_cons * consistency_weight_at(
+                        config, epoch, batch_idx / total_batches
+                    )
+                dense_sums += torch.stack(
+                    [loss_mask.detach(), loss_xyz.detach(), loss_cons.detach()]
+                )
 
         # Backward pass
         if use_amp:
@@ -644,9 +772,10 @@ def train_epoch(
     )
 
     if config.dense:
-        mask_avg, xyz_avg = (dense_sums / total_batches).tolist()
+        mask_avg, xyz_avg, cons_avg = (dense_sums / total_batches).tolist()
         logger.info(
             f"Epoch {epoch + 1} dense train losses: mask BCE {mask_avg:.4f}, XYZ L1 {xyz_avg:.4f}"
+            + (f", consistency {cons_avg:.4f}" if config.consistency_weight > 0 else "")
         )
         if writer is not None:
             writer.add_scalar("Loss/Train/Mask", mask_avg, epoch)
@@ -752,42 +881,47 @@ def val_epoch(
                         model, images, obj_idx, config.merge_outputs
                     )
 
-                pred_6d = pred_rotations  # raw network rotation (M18.6a symmetric XYZ target)
-                pred_rotations = process_rotation(pred_rotations, config.rotation_format)
+                if config.regression_head:
+                    pred_6d = pred_rotations  # raw network rotation (M18.6a symmetric XYZ target)
+                    pred_rotations = process_rotation(pred_rotations, config.rotation_format)
 
-            # Transform to absolute coordinate space
-            abs_pred_translations, abs_pred_rotations, abs_translations, abs_rotations = (
-                coordinate_transformer.transform_to_absolute(
-                    pred_translations,
-                    pred_rotations,
-                    translations,
-                    rotations,
-                    bboxes,
-                    K=batch["K"],
-                    img_wh=batch["img_wh"],
-                    diameter=batch["diameter"],
+            if not config.regression_head:  # M18.9: dense metrics only
+                loss_translation = loss_rotation = total_loss = torch.zeros((), device=device)
+                metrics = {}
+            else:
+                # Transform to absolute coordinate space
+                abs_pred_translations, abs_pred_rotations, abs_translations, abs_rotations = (
+                    coordinate_transformer.transform_to_absolute(
+                        pred_translations,
+                        pred_rotations,
+                        translations,
+                        rotations,
+                        bboxes,
+                        K=batch["K"],
+                        img_wh=batch["img_wh"],
+                        diameter=batch["diameter"],
+                    )
                 )
-            )
 
-            # Calculate loss and metrics on absolute coordinates
-            loss_translation = translation_criterion(abs_pred_translations, abs_translations, None)
-            loss_rotation = rotation_criterion(abs_pred_rotations, abs_rotations)
-            total_loss = loss_translation + loss_rotation
+                # Calculate loss and metrics on absolute coordinates
+                loss_translation = translation_criterion(abs_pred_translations, abs_translations, None)
+                loss_rotation = rotation_criterion(abs_pred_rotations, abs_rotations)
+                total_loss = loss_translation + loss_rotation
 
-            metrics = compute_metrics(
-                abs_pred_translations, abs_translations, abs_pred_rotations, abs_rotations
-            )
-            if config.pose_metrics is not None:
-                # Against the original BOP pose (R_m2c, t_m2c in mm), as src/bop_evaluate.py
-                config.pose_metrics.update(
-                    quaternion_to_rotation_matrix(abs_pred_rotations.float()),
-                    abs_pred_translations.float(),
-                    batch["R_m2c"].to(device),
-                    batch["t_m2c"].to(device),
-                    batch["K"].to(device),
-                    obj_idx,
-                    batch["img_wh"][:, 0],
+                metrics = compute_metrics(
+                    abs_pred_translations, abs_translations, abs_pred_rotations, abs_rotations
                 )
+                if config.pose_metrics is not None:
+                    # Against the original BOP pose (R_m2c, t_m2c in mm), as src/bop_evaluate.py
+                    config.pose_metrics.update(
+                        quaternion_to_rotation_matrix(abs_pred_rotations.float()),
+                        abs_pred_translations.float(),
+                        batch["R_m2c"].to(device),
+                        batch["t_m2c"].to(device),
+                        batch["K"].to(device),
+                        obj_idx,
+                        batch["img_wh"][:, 0],
+                    )
 
             if config.dense:
                 mask, xyz, valid = dense_targets_of(batch, device)
@@ -797,6 +931,8 @@ def val_epoch(
                         config.xyz_centre, config.xyz_half, device,
                     )
                 loss_mask, loss_xyz = dense_losses(pred_dense, mask, xyz, valid)
+                if not config.regression_head:  # M18.9: the validation loss is the dense loss
+                    total_loss = loss_mask + loss_xyz
                 predicted = pred_dense[:, :1].float() > 0
                 target = mask > 0.5
                 dense_sums += torch.stack(

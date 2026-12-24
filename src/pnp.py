@@ -16,9 +16,13 @@ pose, flagged `fallback`, so a pose is always produced and the failures are coun
 from dataclasses import dataclass
 
 import cv2
+import logging
+
 import numpy as np
 
 from src.bop_dataset import crop_warp_matrix
+
+logger = logging.getLogger(__name__)
 
 POSE_MODES = ("dr", "pnp", "pnp_init", "dr_rot_pnp_t")
 MIN_POINTS = 6
@@ -262,4 +266,14 @@ class PoseRefiner:
                 self.mode, corr, np.asarray(K[i], dtype=np.float64), R_out[i], t_out[i], seed=i
             )
             fallback[i] = info["fallback"]
+            if fallback[i]:
+                logger.warning(
+                    "pose mode %s failed for instance %d (object %d): the DR pose was used instead",
+                    self.mode, i, o,
+                )
+        if fallback.any():
+            logger.warning(
+                "pose mode %s: %d of %d instances fell back to the DR pose (see the warnings above)",
+                self.mode, int(fallback.sum()), len(fallback),
+            )
         return R_out, t_out, fallback

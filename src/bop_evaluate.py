@@ -78,6 +78,7 @@ def build_model(args: argparse.Namespace, device: torch.device) -> FastPoseViT:
         object_conditioning=args.object_conditioning,
         dense_heads=getattr(args, "dense_heads", False),  # M18; the decoder is in the weights
         dense_size=getattr(args, "dense_size", 64),
+        regression_head=not getattr(args, "no_regression_head", False),  # M18.9
     )
     # model.pth is a state dict; last.pt (train.py checkpoint) holds it under "model"
     state = load_safe(args.model_weights)  # weights_only + data-only allowlist (audit W9)
@@ -157,19 +158,25 @@ def predict(model, dataset, args, device) -> dict:
                 pred_t, pred_R, dense = forward_dense(model, images, obj_idx, merge_outputs=True)
             else:
                 pred_t, pred_R = forward_model(model, images, obj_idx, merge_outputs=True)
-            pred_R = process_rotation(pred_R, "matrix")
-        # The ground-truth entries are returned too and ignored: only the prediction is needed
-        abs_t, abs_q, _, _ = transformer.transform_to_absolute(
-            pred_t.float(),
-            pred_R.float(),
-            batch["translations"].to(device),
-            batch["rotations"].to(device),
-            batch["bboxes"],
-            K=batch["K"],
-            img_wh=batch["img_wh"],
-            diameter=batch["diameter"],
-        )
-        R, t = quaternion_to_rotation_matrix(abs_q).cpu().numpy(), abs_t.cpu().numpy()
+            if pred_R is not None:
+                pred_R = process_rotation(pred_R, "matrix")
+        if pred_t is None:  # M18.9: no regression head; the PnP refiner below gives the pose
+            n = len(images)
+            R = np.tile(np.eye(3), (n, 1, 1))
+            t = np.zeros((n, 3))
+        else:
+            # The ground-truth entries are returned too and ignored: only the prediction is needed
+            abs_t, abs_q, _, _ = transformer.transform_to_absolute(
+                pred_t.float(),
+                pred_R.float(),
+                batch["translations"].to(device),
+                batch["rotations"].to(device),
+                batch["bboxes"],
+                K=batch["K"],
+                img_wh=batch["img_wh"],
+                diameter=batch["diameter"],
+            )
+            R, t = quaternion_to_rotation_matrix(abs_q).cpu().numpy(), abs_t.cpu().numpy()
         fallback = np.zeros(len(R), dtype=bool)
         if refiner is not None:
             R, t, fallback = refiner(
@@ -180,6 +187,10 @@ def predict(model, dataset, args, device) -> dict:
                 R,
                 t,
             )
+        if pred_t is None:
+            # No DR pose to fall back to: a failed instance is a pose 10 km away, a miss
+            # (as the targets without a detection below), and counted in pose_mode.json
+            t = np.where(fallback[:, None], 1e7, t)
         out["R"].append(R)
         out["t"].append(t)
         out["fallback"].append(fallback)
@@ -271,20 +282,23 @@ def estimate_image(model, dataset, transformer, rows, image, device, refiner=Non
             pred_t, pred_R = forward_model(model, images, obj_idx, merge_outputs=True)
     # R, t recovery on the CPU, in fp32: N x 9 values, and on the GPU its masked ops synced it
     # ~66 times per image (~9 ms, M9 latency)
-    pred_t, pred_R = pred_t.float().cpu(), pred_R.float().cpu()
-    pred_R = process_rotation(pred_R, "matrix")
     n = len(rows)
-    abs_t, abs_q, _, _ = transformer.transform_to_absolute(
-        pred_t,
-        pred_R,
-        torch.zeros(n, 3),
-        torch.zeros(n, 3, 3),
-        torch.tensor(np.array(bboxes), dtype=torch.float32),
-        K=torch.from_numpy(index["K"][rows]).float(),
-        img_wh=torch.from_numpy(index["img_wh"][rows]).float(),
-        diameter=torch.from_numpy(index["diameters"][index["obj_idx"][rows]]).float(),
-    )
-    R, t = quaternion_to_rotation_matrix(abs_q).numpy(), abs_t.numpy()
+    if pred_t is None:  # M18.9: no regression head; the PnP refiner below gives the pose
+        R, t = np.tile(np.eye(3), (n, 1, 1)), np.zeros((n, 3))
+    else:
+        pred_t, pred_R = pred_t.float().cpu(), pred_R.float().cpu()
+        pred_R = process_rotation(pred_R, "matrix")
+        abs_t, abs_q, _, _ = transformer.transform_to_absolute(
+            pred_t,
+            pred_R,
+            torch.zeros(n, 3),
+            torch.zeros(n, 3, 3),
+            torch.tensor(np.array(bboxes), dtype=torch.float32),
+            K=torch.from_numpy(index["K"][rows]).float(),
+            img_wh=torch.from_numpy(index["img_wh"][rows]).float(),
+            diameter=torch.from_numpy(index["diameters"][index["obj_idx"][rows]]).float(),
+        )
+        R, t = quaternion_to_rotation_matrix(abs_q).numpy(), abs_t.numpy()
     if refiner is not None:
         R, t, _ = refiner(
             dense.float().cpu().numpy(),
@@ -579,6 +593,12 @@ def main() -> None:
     )
     parser.add_argument("--dense_size", type=int, default=64, help="as train.py")
     parser.add_argument(
+        "--no_regression_head",
+        action="store_true",
+        help="M18.9: as train.py --no_regression_head (the weights have no regression head; "
+        "needs --pose_mode pnp). A failed PnP instance counts as a miss",
+    )
+    parser.add_argument(
         "--pose_mode",
         default="dr",
         choices=POSE_MODES,
@@ -657,6 +677,10 @@ def main() -> None:
         parser.error("--refine_iterations needs --refine_weights")
     if args.pose_mode != "dr" and not args.dense_heads:
         parser.error("--pose_mode other than dr needs --dense_heads")
+    if args.no_regression_head and args.refine_iterations:
+        parser.error("--no_regression_head cannot be combined with the M19 refiner")
+    if args.no_regression_head and args.pose_mode != "pnp":
+        parser.error("--no_regression_head needs --pose_mode pnp (the only pose without a regression head)")
     if args.dense_heads and args.backend == "trt":
         parser.error("--dense_heads is not supported by the TensorRT backend")
     if args.backend == "trt" and not args.trt_engine:
@@ -716,9 +740,11 @@ def main() -> None:
         if args.pose_mode != "dr":
             n_fail = int(pred_det["fallback"].sum())
             fallbacks[split] = {"instances": len(pred_det["R"]), "fallback_to_dr": n_fail}
-            logging.info(
+            level = logging.WARNING if n_fail else logging.INFO
+            logging.log(
+                level,
                 f"{split}: pose mode {args.pose_mode}: {n_fail} of {len(pred_det['R'])} "
-                "instances fell back to the DR pose"
+                "instances fell back to the DR pose",
             )
         # Targets without a detection: a pose 10 km away, so every error counts as a failure
         pred_all = {

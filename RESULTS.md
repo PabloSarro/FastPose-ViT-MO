@@ -354,6 +354,17 @@ The first consistency launch (same four weights, unclamped error, no warm-up) al
 | `densesymx5` + PnP | Symmetric XYZ targets, XYZ w5, ref `densex5` (without them `pnp_init` / `dr_rot_pnp_t` collapse on eggbox/glue: −.02 to −.07) | −.000 / −.001 (.912 / .715) | −.003 / −.006 (.910 / .715) | — | ≈ x2 · ❌ x4 |
 | `symtok2x` | Symmetric rotation loss (min over object symmetries), ref `tok2x` | −.003 / +.000 (.874 / .655) | — | — | ⚠️ val lower, test tied (kept on by default) |
 
+**Experiment 4: PnP head only with symmetric XYZ targets, backbone and budget** (`nhs1` = ViT-B/384, `nhs1l` = ViT-L/512; mask and XYZ weight 1, no regression head, two seeds each, launched 2026-12-24, user)
+
+The symmetric pose of each crop is the one whose XYZ map is closest to the predicted map (`--dense_symmetry_choice xyz`), so no regressed rotation is needed. Budgets: x2 = 1/4, x4 = 1/2, x8 = the full training set per epoch.
+
+| Val / test | Reference | Seed a | Seed b | 2-seed mean |
+|---|---|---|---|---|
+| ViT-B x2 (1/4) | `nhx1`, same without symmetric targets: .912 / .721 | running (`lmo-m18-nhs1-001`) | running (`lmo-m18-nhs12-001`) | |
+| ViT-B x4 (1/2) | `densex5`, both heads: .913 / .721 | running (`lmo-m18x4-nhs1-001`) | running (`lmo-m18x4-nhs12-001`) | |
+| ViT-B x8 (full) | `densex5`, both heads: .912 / .723 | running (`lmo-m18x8-nhs1-001`) | running (`lmo-m18x8-nhs12-001`) | |
+| ViT-L x4 (1/2) | `densesymx5l`, both heads: .919 / .732 | running (`lmo-m18x4-nhs1l-001`) | running (`lmo-m18x4-nhs1l2-001`) | |
+
 **Analysis: symmetric rotation loss on the dense model** (2 seeds each, x2, 2026-11-27)
 
 > 🏆 **Winner here:** with the symmetric rotation loss (PnP and the regression head barely change).

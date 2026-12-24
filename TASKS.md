@@ -1318,6 +1318,10 @@ prefixes follow the milestone number (m12–m14 were used by audit / M11 jobs).
   - [~] **2026-11-27 (§9): of the finished settings none is adopted over `densex5` 2×; `densex5real` +0.072 test over `real2x`.** Evaluate by the adoption rule (PnP, noisy validation + test); for `densex5real` compare on test only (its real validation is biased) with `lmo-m17-real2x{,2}` (PBR + real, direct regression).
   - [x] **Does the target mismatch hurt?** (answered 2026-11-27: no, §9) (user, 2026-11-25) The occlusion rectangles of the recipe leave the dense targets unchanged (mask and XYZ stay "visible" under the noise rectangles); the pasted occluders remove them. (a) `--bop_occlusion_targets {keep,hide,hide_mask}` (default keep): variants `densex5ochide` (removed from mask and XYZ) and `densex5ocmask` (mask only); tests check that the removed target pixels are exactly the erased image pixels. Jobs `lmo-m18-densex5{ochide,ocmask}{,2}-001` (2×, 2 seeds), compare with `densex5` 2×. (b) Diagnostic on the trained `densex5` models (`scripts/m18_diag_occlusion.py`) **done 2026-11-25 (§9): the models call 96 % of erased object pixels visible, with accurate XYZ there; at test time the wrong pixels cost nothing (oracle removal: AR −0.0004 / +0.0003)**. Repeated on the new variants 2026-11-27 (§9).
 
+- [~] **M18.10 (2026-12-24, user: Experiment 4): symmetric XYZ targets without the regression head.** The PnP-only model could not use `--dense_symmetric_xyz`, because the symmetry was picked from the regressed rotation.
+  - [x] Code + tests: `--dense_symmetry_choice xyz` (training and validation loss): per crop, the symmetric pose whose XYZ target has the smallest L1 to the predicted map; one pose per crop, never per pixel; asymmetric objects unchanged bit for bit. Default `rotation` = the old behaviour. Variants `nhs1` (ViT-B/384) and `nhs1l` (ViT-L/512) in `scripts/m18_dense.sh`; `tests/test_symmetric_xyz_choice.py` (LM-O, YCB-V, T-LESS, discrete / continuous / shifted symmetries). Cost per batch of 32: 0.7 ms (LM-O), 17 ms (T-LESS, 315 symmetries). Trial runs of both variants in `dev`.
+  - [~] Runs, two seeds each (launched 2026-12-24): `lmo-m18-nhs1{,2}-001` (x2), `lmo-m18x4-nhs1{,2}-001`, `lmo-m18x8-nhs1{,2}-001`, `lmo-m18x4-nhs1l{,2}-001`. First check: `nhs1` x2 against `nhx1{,2}` (.912 / .721); if it is clearly worse, stop the others.
+
 ### M19 — Render-and-compare refinement (W6–W7)
 - What it does: render the object at the current pose estimate, let a network compare rendering
   and crop and predict a pose update, repeat 1–4 times. It corrects the residual error of a
@@ -1535,6 +1539,12 @@ prefixes follow the milestone number (m12–m14 were used by audit / M11 jobs).
 ---
 
 ## 10. Next session: start here
+
+**Update 2026-12-24, later (replaces the entry below).**
+- User decision: Experiment 4 trains the PnP-only model with symmetric XYZ targets, picked from the predicted map (M18.10, code done; the "refuses `--dense_symmetric_xyz`" caveat below no longer holds with `--dense_symmetry_choice xyz`).
+- **Running (8 jobs, 10 GPUs):** `lmo-m18-nhs1{,2}-001`, `lmo-m18x4-nhs1{,2}-001`, `lmo-m18x8-nhs1{,2}-001` (1 GPU each), `lmo-m18x4-nhs1l{,2}-001` (2 GPUs each). Rough length from earlier runs: 10–15 h, 24 h, 48 h, 90 h if never interrupted.
+- **Next:** when `nhs1` x2 finishes, compare with `nhx1{,2}` (.912 / .721); if the symmetric targets clearly hurt, stop the others. Then record each result in §9, `RESULTS.md` (section D, Experiment 4) and `paper/sections/all_runs.tex`.
+- LM-O has only two symmetric objects and may not show the benefit; T-LESS (27 of 30) would. ViT-L at x8 and a T-LESS comparison are suggested, not agreed.
 
 **Update 2026-12-24 (replaces the job list below; nothing is running).**
 - **Done:** PnP-only (no regression head) loss-weight sweep, ViT-B/384, 2×, two seeds each (§9, 2026-12-23): XYZ weight 1 adopted (test 0.721), mask weight 1 kept (0.720 / 0.720 / 0.721 / 0.719 / 0.709 for 0.25 / 0.5 / 1 / 2 / 5). All runs finished; no job of this sweep is left. Recorded in §9, `RESULTS.md` (section C) and `paper/sections/all_runs.tex` (new table `tab:cat_loss_weights`). Slide 19 table and "New best" line updated; slide 18 figure file regenerated (`presentation/figures/regen_18_loss_weights_pnp.png`), image to be replaced by hand in Slides.

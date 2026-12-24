@@ -83,7 +83,7 @@ MODES=${MODES:-"dr pnp pnp_init dr_rot_pnp_t"}
 VARIANTS=" dense densex5 densexl densesym densesymx5 densesymx5l densesymx5h densex5l densex10 densex5m05
 densex5m20 densex5m50 densex5r05 densex5r20 densex5j15 densex5op8 densex5obig densex5ocut
 densex5real densex5ochide densex5ocmask densex5nosymrot densex5both densex5d128 densesymx5real densesymx5lreal
-densex5t1 densex5t5 densex2w nhs1 nhs1l nhx05 nhx1 nhx5 nhx15 nhx30 nhm025 nhm05 nhm2w nhm5 densex5noaug densex1t1 densex2t1 densex10t1 densexlt1 densex15t1 densex20t1 densex30t1 densex50t1 densex5r0 densex5t0 densex5rt0 densesymx5c1 densesymx5c5 densesymx5c25 densesymx5c100 densex15 densex15rt0 densex1rt0 "
+densex5t1 densex5t5 densex2w nhs1 nhs1l nhx1l nhx05 nhx1 nhx5 nhx15 nhx30 nhm025 nhm05 nhm2w nhm5 densex5noaug densex1t1 densex2t1 densex10t1 densexlt1 densex15t1 densex20t1 densex30t1 densex50t1 densex5r0 densex5t0 densex5rt0 densesymx5c1 densesymx5c5 densesymx5c25 densesymx5c100 densex15 densex15rt0 densex1rt0 "
 VARIANTS=" $(echo $VARIANTS) "
 v=$1 base=$1 seed=0
 if [[ $VARIANTS != *" $v "* && $v == *2 ]]; then
@@ -126,6 +126,7 @@ case $base in
     nhx5) XYZ_W=5; extra=(--no_regression_head --selection_metric val_loss) ;;
     nhx15) XYZ_W=15; extra=(--no_regression_head --selection_metric val_loss) ;;
     nhx30) XYZ_W=30; extra=(--no_regression_head --selection_metric val_loss) ;;
+    nhx1l) VIT=vit_l_16_512; extra=(--no_regression_head --selection_metric val_loss) ;;  # nhx1 with ViT-L/512
     # M18.10 PnP head only, symmetric XYZ targets picked from the predicted map; nhs1l = ViT-L/512
     nhs1) extra=(--no_regression_head --selection_metric val_loss --dense_symmetric_xyz --dense_symmetry_choice xyz) ;;
     nhs1l) VIT=vit_l_16_512

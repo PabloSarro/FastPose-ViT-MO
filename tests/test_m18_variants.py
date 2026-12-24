@@ -61,6 +61,7 @@ CHANGES = {
     "densex5ochide": {"bop_occlusion_targets": "hide"},
     "densex5ocmask": {"bop_occlusion_targets": "hide_mask"},
     "nhx1": {"xyz_loss_weight": 1.0, "no_regression_head": True},
+    "nhx1l": {"xyz_loss_weight": 1.0, "no_regression_head": True, "vit_model": "vit_l_16_512"},
     "nhs1": {"xyz_loss_weight": 1.0, "no_regression_head": True, "dense_symmetric_xyz": True, "dense_symmetry_choice": "xyz"},
     "nhs1l": {"xyz_loss_weight": 1.0, "no_regression_head": True, "dense_symmetric_xyz": True, "dense_symmetry_choice": "xyz", "vit_model": "vit_l_16_512"},
     "densex5nosymrot": {"symmetric_rotation_loss": False},

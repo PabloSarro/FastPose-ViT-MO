@@ -406,9 +406,12 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \quad PnP from the regressed pose & YCB-V & .940 / -- & .940 & .731 / -- & .731 & about equal to PnP \\
     \quad regressed rotation + PnP translation & YCB-V & .933 / -- & .933 & .731 / -- & .731 & about equal to PnP on test \\
     \texttt{densex5l}, plain XYZ targets & YCB-V & -- / -- & -- & -- / -- & -- & \pending{paused at epoch 34 / 31 of 150} \\
-    \texttt{densesymx5l}, symmetric XYZ targets & T-LESS & -- / -- & -- & -- / -- & -- & \pending{seed a running; seed b paused at epoch 16} \\
+    \texttt{densesymx5l}, symmetric XYZ targets: PnP & T-LESS & .947 / -- & .947 & .854 / -- & .854 & best T-LESS RGB result so far (one seed); seed b paused at epoch 16 \\
+    \quad direct regression & T-LESS & .931 / -- & .931 & .810 / -- & .810 & below its PnP \\
+    \quad PnP from the regressed pose & T-LESS & .948 / -- & .948 & .854 / -- & .854 & equal to PnP on test \\
+    \quad regressed rotation + PnP translation & T-LESS & .944 / -- & .944 & .852 / -- & .852 & below its PnP \\
     \texttt{densex5l}, plain XYZ targets & T-LESS & -- / -- & -- & -- / -- & -- & \pending{paused at epoch 13 / 12 of 150} \\
-    \texttt{densesymx5}, ViT-B/384, $4\times$, PBR only: PnP & T-LESS & .932 / -- & .932 & .843 / -- & .843 & best T-LESS RGB result so far (one seed) \\
+    \texttt{densesymx5}, ViT-B/384, $4\times$, PBR only: PnP & T-LESS & .932 / -- & .932 & .843 / -- & .843 & below ViT-L/512 (one seed) \\
     \quad direct regression & T-LESS & .910 / -- & .910 & .790 / -- & .790 & below its PnP \\
     \quad PnP from the regressed pose & T-LESS & .933 / -- & .933 & .843 / -- & .843 & about equal to PnP \\
     \quad regressed rotation + PnP translation & T-LESS & .928 / -- & .928 & .839 / -- & .839 & below its PnP \\

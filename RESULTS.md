@@ -71,10 +71,10 @@ Source: the three public pages https://bop.felk.cvut.cz/leaderboards/pose-estima
 | LM-O, PBR + real | **.767** (ViT-L x4, `densesymx5lreal`, one seed); .753 (ViT-B x2, `densex5real`, two seeds) | — | .772 | .767: **3rd of 55 RGB rows** (behind IL-Pose .772 and HccePose .768, ahead of HGBPose .765); .753: 6th (between .755 and .748) |
 | YCB-V, PBR only | **.730** (ViT-L x4, final, one seed; provisional .737 at epoch 122) | .729 (ZebraPoseSAT, default detections 2023) | .877 | **32nd of 57 RGB rows** (between .752 and .729); above every row labelled PBR only |
 | YCB-V, PBR + real | **.830** (ViT-B x2, `densesymx5real`, one seed) | — | .877 | **13th of 57 RGB rows** (tied at .830; .833 is 10th); among the RGB rows labelled PBR + real only MRPE .843 is higher |
-| T-LESS, PBR only | **.843** (ViT-B x4, `densesymx5`, one seed, final) | .815 (ModalOcclusion-RGB, pbr) | .856 (HccePose) | **2nd of 52 RGB rows**, tied at .843 (only .856 is higher); above every row labelled PBR |
+| T-LESS, PBR only | **.854** (ViT-L x4, `densesymx5l`, one seed, final); .843 (ViT-B x4, `densesymx5`, one seed) | .815 (ModalOcclusion-RGB, pbr) | .856 (HccePose) | **2nd of 52 RGB rows** (only .856 is higher; page read 2026-12-04); above every row labelled PBR |
 | T-LESS, PBR + real | **.814** (ViT-B x2, `densesymx5real`, one seed) | — | .856 | **9th of 52 RGB rows**; among the RGB rows labelled PBR + real only GenFlow .823 is higher. Below our PBR-only x4 model (.843, twice the budget) |
 
-The YCB-V PBR-only number is a mid-training checkpoint. Both YCB-V and T-LESS numbers are from one seed.
+The YCB-V and T-LESS PBR-only numbers are final (150 epochs), each from one seed.
 
 Caveats on the ranks: (1) "3rd among PBR-only" counts only rows whose name says PBR; rows without a training label (IL-Pose .772, HccePose .768, HGBPose .765 on LM-O, ...) may also be PBR-only, so the true rank can be lower. (2) Positions among all RGB rows (any training data) are in the table; on YCB-V the provisional .737 is above the best PBR-only-labelled row (.729); the top 12 needs .832. (3) The YCB-V PBR-only score is from a checkpoint before the end of training and may still change (the T-LESS ViT-B model went from .810 at epoch 22 to .843 at the end): the in-training validation score (regression head, `BOP/Validation/score`) of the finished LM-O runs went from .931 (epoch 49) to .966 (epoch 150) for ViT-L and from .884 (epoch 22) to .950 for ViT-B, with a dip at the learning-rate restart around epoch 75. That score is not the test AR, so the size of the final gain is unknown.
 
@@ -84,8 +84,8 @@ Val = noisy-box score on `val_pbr` (synthetic: neither dataset has a usable real
 
 | Config | Symmetric XYZ targets | YCB-V val / test | T-LESS val / test | Verdict |
 |---|---|---|---|---|
-| `densesymx5l` + PnP, seed a | On (the LM-O winner) | val .938 / test **.730** (150 ep, `ycbv-m18x4-densesymx5l-004`; regression head .926 / .702) | ⏳ ep 112 of 150 (`tless-m18x4-densesymx5l-003`) | ✅ YCB-V finished (+.032 test over direct regression .698); T-LESS still running; one seed |
-| `densesymx5` + PnP (ViT-B/384, x4, seed a) | On | not run | val .932 / test **.843** (regression head .910 / .790) | ✅ best T-LESS RGB result so far (+.080 test over direct regression, .763 at x2); one seed |
+| `densesymx5l` + PnP, seed a | On (the LM-O winner) | val .938 / test **.730** (150 ep, `ycbv-m18x4-densesymx5l-004`; regression head .926 / .702) | val .947 / test **.854** (150 ep, `tless-m18x4-densesymx5l-005`; regression head .931 / .810) | ✅ both finished: YCB-V +.032 test over direct regression (.698); T-LESS best RGB result so far, +.012 test over ViT-B x4 (.843); one seed |
+| `densesymx5` + PnP (ViT-B/384, x4, seed a) | On | not run | val .932 / test **.843** (regression head .910 / .790) | ✅ second-best T-LESS RGB result, behind ViT-L (+.080 test over direct regression, .763 at x2); one seed |
 | `densesymx5real` + PnP (ViT-B/384, x2, seed a, **PBR + real**, 25 % real) | On | val .857 / test **.830** (regression head .840 / .807) | val .902 / test **.814** (regression head .874 / .787) | ✅ +.066 / +.037 test over direct regression with real images (.764 / .777); on T-LESS below the PBR-only x4 row above (.843, twice the budget); one seed |
 | `densesymx5l` + PnP, seed b | On | paused at ep 23 | paused at ep 16 | paused |
 | `densex5l` + PnP, seeds a / b | Off | paused at ep 34 / 31 | paused at ep 13 / 12 | paused: comparison not run |
@@ -95,7 +95,7 @@ Val = noisy-box score on `val_pbr` (synthetic: neither dataset has a usable real
 
 **Provisional score of 2026-12-08** (same evaluation, not for decisions): YCB-V ViT-L epoch 122: **.737** (VSD .634, MSSD .716, MSPD .860), +.037 since epoch 49; direct regression (final, x4) .698.
 
-**Update 2026-12-13:** the YCB-V ViT-L run finished (val .938, test .730); its row below is the old estimate. T-LESS ViT-L is still running.
+**Update 2026-12-13:** the YCB-V ViT-L run finished (val .938, test .730); its row below is the old estimate. **Update 2026-12-24:** the T-LESS ViT-L run finished on 2026-12-14 (val .947, test .854).
 
 **Running, state of 2026-12-08 10:15 CET.** Both runs slowed down again overnight (YCB-V from ~100 to ~215 min per epoch, T-LESS from ~80 to ~125 to 155); the shared storage was also full at 04:30. Times are the end of training in Swiss time; add the evaluation. "Full speed" = the best speed the run has held for hours, never interrupted; "recent" = its last 6 to 12 epochs. Both ViT-L runs have mostly run below full speed (cause not established; YCB-V and T-LESS slowed since 12-02).
 

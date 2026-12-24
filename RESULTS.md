@@ -360,10 +360,12 @@ The symmetric pose of each crop is the one whose XYZ map is closest to the predi
 
 | Val / test | Reference | Seed a | Seed b | 2-seed mean |
 |---|---|---|---|---|
-| ViT-B x2 (1/4) | `nhx1`, same without symmetric targets: .912 / .721 | running (`lmo-m18-nhs1-001`) | running (`lmo-m18-nhs12-001`) | |
+| ViT-B x2 (1/4) | `nhx1`, same without symmetric targets: .912 / .721 | .911 / .716 (`lmo-m18-nhs1-001`) | .910 / .715 (`lmo-m18-nhs12-001`) | .910 / .716 (−.002 / −.005): ❌ not adopted |
 | ViT-B x4 (1/2) | `densex5`, both heads: .913 / .721 | running (`lmo-m18x4-nhs1-001`) | running (`lmo-m18x4-nhs12-001`) | |
 | ViT-B x8 (full) | `densex5`, both heads: .912 / .723 | running (`lmo-m18x8-nhs1-001`) | running (`lmo-m18x8-nhs12-001`) | |
 | ViT-L x4 (1/2) | `densesymx5l`, both heads: .919 / .732 | running (`lmo-m18x4-nhs1l-001`) | running (`lmo-m18x4-nhs1l2-001`) | |
+
+The x2 drop is largest on the two symmetric objects (both seeds, 2026-12-24): test AR eggbox .436 → .418 and glue .720 → .700; noisy-validation MSSD recall eggbox .826 → .783 and glue .707 → .701. The six asymmetric objects average −.001 on test.
 
 **Analysis: symmetric rotation loss on the dense model** (2 seeds each, x2, 2026-11-27)
 

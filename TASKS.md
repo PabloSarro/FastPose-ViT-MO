@@ -1320,7 +1320,7 @@ prefixes follow the milestone number (m12–m14 were used by audit / M11 jobs).
 
 - [~] **M18.10 (2026-12-24, user: Experiment 4): symmetric XYZ targets without the regression head.** The PnP-only model could not use `--dense_symmetric_xyz`, because the symmetry was picked from the regressed rotation.
   - [x] Code + tests: `--dense_symmetry_choice xyz` (training and validation loss): per crop, the symmetric pose whose XYZ target has the smallest L1 to the predicted map; one pose per crop, never per pixel; asymmetric objects unchanged bit for bit. Default `rotation` = the old behaviour. Variants `nhs1` (ViT-B/384) and `nhs1l` (ViT-L/512) in `scripts/m18_dense.sh`; `tests/test_symmetric_xyz_choice.py` (LM-O, YCB-V, T-LESS, discrete / continuous / shifted symmetries). Cost per batch of 32: 0.7 ms (LM-O), 17 ms (T-LESS, 315 symmetries). Trial runs of both variants in `dev`.
-  - [~] Runs, two seeds each (launched 2026-12-24): `lmo-m18-nhs1{,2}-001` (x2), `lmo-m18x4-nhs1{,2}-001`, `lmo-m18x8-nhs1{,2}-001`, `lmo-m18x4-nhs1l{,2}-001`. First check: `nhs1` x2 against `nhx1{,2}` (.912 / .721); if it is clearly worse, stop the others.
+  - [x] Runs, two seeds each (launched 2026-12-24; x2 finished, not adopted, §9; the other six stopped 2026-12-25, user): `lmo-m18-nhs1{,2}-001` (x2), `lmo-m18x4-nhs1{,2}-001`, `lmo-m18x8-nhs1{,2}-001`, `lmo-m18x4-nhs1l{,2}-001`. First check: `nhs1` x2 against `nhx1{,2}` (.912 / .721); if it is clearly worse, stop the others.
 
 ### M19 — Render-and-compare refinement (W6–W7)
 - What it does: render the object at the current pose estimate, let a network compare rendering
@@ -1543,9 +1543,10 @@ prefixes follow the milestone number (m12–m14 were used by audit / M11 jobs).
 
 **Update 2026-12-24, later (replaces the entry below).**
 - User decision: Experiment 4 trains the PnP-only model with symmetric XYZ targets, picked from the predicted map (M18.10, code done; the "refuses `--dense_symmetric_xyz`" caveat below no longer holds with `--dense_symmetry_choice xyz`).
-- **Running (8 jobs, 10 GPUs):** `lmo-m18-nhs1{,2}-001`, `lmo-m18x4-nhs1{,2}-001`, `lmo-m18x8-nhs1{,2}-001` (1 GPU each), `lmo-m18x4-nhs1l{,2}-001` (2 GPUs each). Rough length from earlier runs: 10–15 h, 24 h, 48 h, 90 h if never interrupted.
-- **2026-12-24 23:55 CET: `nhs1` x2 finished, not adopted (.910 / .716 against .912 / .721, §9).** The other six jobs are often interrupted (epochs done: ViT-B x4 73 / 52, ViT-B x8 11 / 2, ViT-L x4 3 / 2 of 150). Recommended to the user: stop them and train plain targets instead; waiting for the decision.
-- If they continue: record each result in §9, `RESULTS.md` (section D, Experiment 4) and `paper/sections/all_runs.tex`.
+- **Nothing is running** (the six unfinished jobs were stopped 2026-12-25 00:00 CET, user). Launched were: `lmo-m18-nhs1{,2}-001`, `lmo-m18x4-nhs1{,2}-001`, `lmo-m18x8-nhs1{,2}-001` (1 GPU each), `lmo-m18x4-nhs1l{,2}-001` (2 GPUs each). Rough length from earlier runs: 10–15 h, 24 h, 48 h, 90 h if never interrupted.
+- **2026-12-24 23:55 CET: `nhs1` x2 finished, not adopted (.910 / .716 against .912 / .721, §9).** The other six jobs are often interrupted and were stopped (epochs saved: ViT-B x4 73 / 53, ViT-B x8 11 / 2, ViT-L x4 3 / 2 of 150; table in `docs/PAUSED_RUNS.md`, "Dropped"). Why the loss does not help on LM-O: `RESULTS.md`, Experiment 4.
+- **Open (user):** one PnP-only ViT-L/512 x4 run with plain targets (needs a new variant in `scripts/m18_dense.sh`); a plain vs symmetric comparison on T-LESS.
+- If the stopped runs are ever resumed: record each result in §9, `RESULTS.md` (section D, Experiment 4) and `paper/sections/all_runs.tex`.
 - LM-O has only two symmetric objects and may not show the benefit; T-LESS (27 of 30) would. ViT-L at x8 and a T-LESS comparison are suggested, not agreed.
 
 **Update 2026-12-24 (replaces the job list below; nothing is running).**

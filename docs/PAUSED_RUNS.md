@@ -65,3 +65,9 @@ Resume with `GPUS=2 CPUS=16 MEMORY=96Gi bash rcp/train.sh <name>-002 bash script
 | Variant | Change | Seed | Stopped job | Epochs saved | Why |
 |---|---|---|---|---|---|
 | `vitl5122` | ViT-L/512 direct regression, 8× | b | `lmo-m15x8-vitl5122-001` | 18 | Dropped by the user 2026-11-27: direct regression is far behind dense ViT-L (test 0.691 at 4× against 0.732), so it cannot change the choice. Checkpoint kept in the run folder |
+| `nhs1` | PnP only, symmetric XYZ targets, ViT-B/384, 4× | a | `lmo-m18x4-nhs1-001` | 73 | Stopped by the user 2026-12-25: at 2× the symmetric targets are not adopted (.910 / .716 against .912 / .721) |
+| `nhs12` | PnP only, symmetric XYZ targets, ViT-B/384, 4× | b | `lmo-m18x4-nhs12-001` | 53 | Stopped by the user 2026-12-25: at 2× the symmetric targets are not adopted (.910 / .716 against .912 / .721) |
+| `nhs1` | PnP only, symmetric XYZ targets, ViT-B/384, 8× | a | `lmo-m18x8-nhs1-001` | 11 | Stopped by the user 2026-12-25: at 2× the symmetric targets are not adopted (.910 / .716 against .912 / .721) |
+| `nhs12` | PnP only, symmetric XYZ targets, ViT-B/384, 8× | b | `lmo-m18x8-nhs12-001` | 2 | Stopped by the user 2026-12-25: at 2× the symmetric targets are not adopted (.910 / .716 against .912 / .721) |
+| `nhs1l` | PnP only, symmetric XYZ targets, ViT-L/512, 4× | a | `lmo-m18x4-nhs1l-001` | 3 | Stopped by the user 2026-12-25: at 2× the symmetric targets are not adopted (.910 / .716 against .912 / .721) |
+| `nhs1l2` | PnP only, symmetric XYZ targets, ViT-L/512, 4× | b | `lmo-m18x4-nhs1l2-001` | 2 | Stopped by the user 2026-12-25: at 2× the symmetric targets are not adopted (.910 / .716 against .912 / .721) |

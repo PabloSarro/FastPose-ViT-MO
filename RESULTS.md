@@ -361,11 +361,13 @@ The symmetric pose of each crop is the one whose XYZ map is closest to the predi
 | Val / test | Reference | Seed a | Seed b | 2-seed mean |
 |---|---|---|---|---|
 | ViT-B x2 (1/4) | `nhx1`, same without symmetric targets: .912 / .721 | .911 / .716 (`lmo-m18-nhs1-001`) | .910 / .715 (`lmo-m18-nhs12-001`) | .910 / .716 (−.002 / −.005): ❌ not adopted |
-| ViT-B x4 (1/2) | `densex5`, both heads: .913 / .721 | running (`lmo-m18x4-nhs1-001`) | running (`lmo-m18x4-nhs12-001`) | |
-| ViT-B x8 (full) | `densex5`, both heads: .912 / .723 | running (`lmo-m18x8-nhs1-001`) | running (`lmo-m18x8-nhs12-001`) | |
-| ViT-L x4 (1/2) | `densesymx5l`, both heads: .919 / .732 | running (`lmo-m18x4-nhs1l-001`) | running (`lmo-m18x4-nhs1l2-001`) | |
+| ViT-B x4 (1/2) | `densex5`, both heads: .913 / .721 | stopped at epoch 73 of 150 (`lmo-m18x4-nhs1-001`) | stopped at epoch 53 of 150 (`lmo-m18x4-nhs12-001`) | |
+| ViT-B x8 (full) | `densex5`, both heads: .912 / .723 | stopped at epoch 11 of 150 (`lmo-m18x8-nhs1-001`) | stopped at epoch 2 of 150 (`lmo-m18x8-nhs12-001`) | |
+| ViT-L x4 (1/2) | `densesymx5l`, both heads: .919 / .732 | stopped at epoch 3 of 150 (`lmo-m18x4-nhs1l-001`) | stopped at epoch 2 of 150 (`lmo-m18x4-nhs1l2-001`) | |
 
-The x2 drop is largest on the two symmetric objects (both seeds, 2026-12-24): test AR eggbox .436 → .418 and glue .720 → .700; noisy-validation MSSD recall eggbox .826 → .783 and glue .707 → .701. The six asymmetric objects average −.001 on test.
+The x2 drop is largest on the two symmetric objects (both seeds, 2026-12-24): test AR eggbox .436 → .418 and glue .720 → .700; noisy-validation MSSD recall eggbox .826 → .783 and glue .707 → .701. The six asymmetric objects average −.001 on test. The x4 and x8 runs were stopped on 2026-12-25 for this reason (user); no scores.
+
+**Why it does not help on LM-O** (diagnostic on the four x2 models, ~420 synthetic and 200 real validation crops per object): the plain model already tells the two symmetric versions apart (it predicts the labelled one in 99–100 % of the eggbox / glue crops), so there is no ambiguity to remove. With the symmetric loss it picks either version about half the time (44–53 %), and its XYZ error to the closest version is 5–8 % higher on synthetic validation (eggbox .0144 → .0155, glue .0210 → .0222) and about equal on real validation. Single maps do not mix the two versions. Not tested on T-LESS, where the symmetric poses are often truly indistinguishable.
 
 **Analysis: symmetric rotation loss on the dense model** (2 seeds each, x2, 2026-11-27)
 

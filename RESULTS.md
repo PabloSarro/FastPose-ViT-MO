@@ -369,6 +369,13 @@ The x2 drop is largest on the two symmetric objects (both seeds, 2026-12-24): te
 
 **Why it does not help on LM-O** (diagnostic on the four x2 models, ~420 synthetic and 200 real validation crops per object): the plain model already tells the two symmetric versions apart (it predicts the labelled one in 99–100 % of the eggbox / glue crops), so there is no ambiguity to remove. With the symmetric loss it picks either version about half the time (44–53 %), and its XYZ error to the closest version is 5–8 % higher on synthetic validation (eggbox .0144 → .0155, glue .0210 → .0222) and about equal on real validation. Single maps do not mix the two versions. Not tested on T-LESS, where the symmetric poses are often truly indistinguishable.
 
+**Experiment 4b: PnP head only with plain XYZ targets at x4** (mask and XYZ weight 1, no regression head, two seeds each, launched 2026-12-25, user)
+
+| Val / test | Reference | Seed a | Seed b | 2-seed mean |
+|---|---|---|---|---|
+| ViT-B/384 x4 (`nhx1`) | `nhx1` x2: .912 / .721; `densex5` x4, both heads: .913 / .721 | launched (`lmo-m18x4-nhx1-001`) | launched (`lmo-m18x4-nhx12-001`) | |
+| ViT-L/512 x4 (`nhx1l`) | `densesymx5l` x4, both heads: .919 / .732 | launched (`lmo-m18x4-nhx1l-001`) | launched (`lmo-m18x4-nhx1l2-001`) | |
+
 **Analysis: symmetric rotation loss on the dense model** (2 seeds each, x2, 2026-11-27)
 
 > 🏆 **Winner here:** with the symmetric rotation loss (PnP and the regression head barely change).

@@ -455,6 +455,8 @@ discussion of why the non-adopted approaches are worse is in Sec.~\ref{sec:catal
     \midrule
     \multicolumn{7}{@{}l}{\emph{PnP head only, both weights 1: symmetric XYZ targets (symmetry closest to the predicted map)}} \\
     \quad symmetric targets & LM-O & .911 / .910 & .910 & .716 / .715 & .716 & not adopted (lower on both; eggbox and glue drop) \\
+    \multicolumn{7}{@{}l}{\emph{PnP head only, both weights 1, plain targets: training budget}} \\
+    \quad $4\times$ & LM-O & .913 / .912 & .913 & .721 / .722 & .721 & tie with $2\times$ ($+.0002$ on both) \\
     \bottomrule
   \end{tabular}
   \caption{\textbf{Loss weights of the PnP-only model (no regression head).} Two seeds each (a / b), LM-O, validation on the real validation set with noisy boxes (score $=\tfrac12$(MSSD + MSPD recall)), test on the official LM-O test set. The XYZ weight was swept first (mask weight 1), then the mask weight (XYZ weight 1). Adopted: XYZ weight 1, mask weight 1. Differences between the settings are within the seed spread ($\pm0.004$), except mask weight 5.}

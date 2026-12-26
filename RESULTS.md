@@ -373,8 +373,10 @@ The x2 drop is largest on the two symmetric objects (both seeds, 2026-12-24): te
 
 | Val / test | Reference | Seed a | Seed b | 2-seed mean |
 |---|---|---|---|---|
-| ViT-B/384 x4 (`nhx1`) | `nhx1` x2: .912 / .721; `densex5` x4, both heads: .913 / .721 | launched (`lmo-m18x4-nhx1-001`) | launched (`lmo-m18x4-nhx12-001`) | |
-| ViT-L/512 x4 (`nhx1l`) | `densesymx5l` x4, both heads: .919 / .732 | launched (`lmo-m18x4-nhx1l-001`) | launched (`lmo-m18x4-nhx1l2-001`) | |
+| ViT-B/384 x4 (`nhx1`) | `nhx1` x2: .912 / .721; `densex5` x4, both heads: .913 / .721 | .913 / .721 (`lmo-m18x4-nhx1-001`) | .912 / .722 (`lmo-m18x4-nhx12-001`) | .913 / .721: ≈ tie with x2 (+.0002 on both) |
+| ViT-L/512 x4 (`nhx1l`) | `densesymx5l` x4, both heads: .919 / .732 | running (`lmo-m18x4-nhx1l-001`) | running (`lmo-m18x4-nhx1l2-001`) | |
+
+ViT-B: twice the budget improves only synthetic images (2-seed means, 2026-12-26): final validation XYZ L1 .0219 → .0207 and `val_pbr` score (GT boxes) .969 → .975, while real validation and test stay the same (.9124 / .7209 → .9126 / .7211).
 
 **Analysis: symmetric rotation loss on the dense model** (2 seeds each, x2, 2026-11-27)
 

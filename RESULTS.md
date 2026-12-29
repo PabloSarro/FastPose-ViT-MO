@@ -1,4 +1,4 @@
-_Last updated 2026-12-24 (XYZ sweep at translation weight 1, PnP-only head, consistency loss). Tables are sorted best → worst by Δ validation (ties: Δ test; rows without validation: Δ test), at the largest budget the rows share; unfinished rows are at the bottom. ⏳ = running or queued; epochs are given as seed a / seed b._
+_Last updated 2026-12-29 (PnP-only ViT-L finished; before: XYZ sweep at translation weight 1, PnP-only head, consistency loss). Tables are sorted best → worst by Δ validation (ties: Δ test; rows without validation: Δ test), at the largest budget the rows share; unfinished rows are at the bottom. ⏳ = running or queued; epochs are given as seed a / seed b._
 
 ## 🏆 Winning configuration (LM-O, RGB, PBR only)
 
@@ -374,11 +374,11 @@ The x2 drop is largest on the two symmetric objects (both seeds, 2026-12-24): te
 | Val / test | Reference | Seed a | Seed b | 2-seed mean |
 |---|---|---|---|---|
 | ViT-B/384 x4 (`nhx1`) | `nhx1` x2: .912 / .721; `densex5` x4, both heads: .913 / .721 | .913 / .721 (`lmo-m18x4-nhx1-001`) | .912 / .722 (`lmo-m18x4-nhx12-001`) | .913 / .721: ≈ tie with x2 (+.0002 on both) |
-| ViT-L/512 x4 (`nhx1l`) | `densesymx5l` x4, both heads: .919 / .732 | running, resumed 2026-12-28 from epoch 77 of 150 (`lmo-m18x4-nhx1l-001`) | .918 / .731 (`lmo-m18x4-nhx1l2-001`) | open: needs seed a |
+| ViT-L/512 x4 (`nhx1l`) | `densesymx5l` x4, both heads: .919 / .732 | .917 / .729 (`lmo-m18x4-nhx1l-001`) | .918 / .731 (`lmo-m18x4-nhx1l2-001`) | .918 / .730 (−.002 / −.002): ❌ not adopted |
 
 ViT-B: twice the budget improves only synthetic images (2-seed means, 2026-12-26): final validation XYZ L1 .0219 → .0207 and `val_pbr` score (GT boxes) .969 → .975, while real validation and test stay the same (.9124 / .7209 → .9126 / .7211).
 
-ViT-L, seed b only (2026-12-27, provisional): .9184 / .7309, against .9191 / .7310 for the same seed of `densesymx5l` (2-seed mean .9192 / .7315) and a 2-seed mean of .9189 / .7301 for `densex5l` (both heads, plain targets, XYZ weight 5). To beat the winner's mean on both, seed a needs more than .9200 / .7321.
+ViT-L (2-seed means, 2026-12-29): .9177 / .7300 against .9192 / .7315 for the winner `densesymx5l` (−.0015 on both), so the winner stays. The gap is about as large as the difference between two seeds (.0015 / .0018 here). `densesymx5l` differs in three things (regression head, symmetric XYZ targets, XYZ weight 5); against `densex5l` (.9188 / .7301: regression head, plain targets, XYZ weight 5) it is −.0012 / −.0001. Per object on test, the largest gap to the winner is eggbox (.458 against .468); glue is equal (.732). Over PnP-only ViT-B x4, ViT-L gains +.005 / +.009. On synthetic validation (`val_pbr`, GT boxes) PnP-only is higher: .982 against .980.
 
 **Analysis: symmetric rotation loss on the dense model** (2 seeds each, x2, 2026-11-27)
 

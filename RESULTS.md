@@ -89,6 +89,7 @@ Val = noisy-box score on `val_pbr` (synthetic: neither dataset has a usable real
 | `densesymx5real` + PnP (ViT-B/384, x2, seed a, **PBR + real**, 25 % real) | On | val .857 / test **.830** (regression head .840 / .807) | val .902 / test **.814** (regression head .874 / .787) | ✅ +.066 / +.037 test over direct regression with real images (.764 / .777); on T-LESS below the PBR-only x4 row above (.843, twice the budget); one seed |
 | `densesymx5l` + PnP, seed b | On | paused at ep 23 | paused at ep 16 | paused |
 | `densex5l` + PnP, seeds a / b | Off | paused at ep 34 / 31 | paused at ep 13 / 12 | paused: comparison not run |
+| ⏳ `nhx1l` (PnP head only, no regression head, mask and XYZ weight 1), seed a | Off | launched 2026-12-29 (`ycbv-m18x4-nhx1l-001`), ref .938 / .730 | launched 2026-12-29 (`tless-m18x4-nhx1l-001`), ref .947 / .854 | open; not part of the report due 2027-01-01 |
 | Earlier direct regression, ViT-B/384 (reference) | — | n/a / .698 (x4, older recipe) | n/a / .763 (x2, current recipe) | reference, compare on test only |
 
 **Provisional scores of 2026-12-02** (official BOP19 AR with the default detections, PnP, from the checkpoint of the epoch shown, mid-schedule so the learning rate is still high; not for decisions): YCB-V ViT-L epoch 49: **.700** (VSD .605, MSSD .681, MSPD .815); T-LESS ViT-B epoch 22: **.810** (VSD .724, MSSD .773, MSPD .933). References (final, direct regression, test only): YCB-V .698 (x4), T-LESS .763 (x2). T-LESS ViT-L not evaluated. The T-LESS ViT-B run finished at .843 (table above).

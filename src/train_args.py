@@ -289,6 +289,13 @@ def build_parser() -> argparse.ArgumentParser:
         "or the path of a checkpoint",
     )
     parser.add_argument(
+        "--checkpoint_minutes",
+        type=float,
+        default=0,
+        help="Also save the checkpoint inside an epoch, every this many minutes, so that an "
+        "interrupted run resumes from there (only with --bop_epoch_samples). 0: after each epoch only",
+    )
+    parser.add_argument(
         "--checkpoint_path",
         type=str,
         default=None,

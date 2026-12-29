@@ -390,6 +390,17 @@ class LossAccumulator:
         self.translation_loss.add_(translation.detach())
         self.rotation_loss.add_(rotation.detach())
 
+    def sums(self) -> list[float]:
+        """The summed total, translation and rotation losses (for a checkpoint inside an epoch)."""
+        return torch.stack([self.total_loss, self.translation_loss, self.rotation_loss]).tolist()
+
+    def load_sums(self, sums: list[float]) -> None:
+        """Continue from the sums of an interrupted epoch."""
+        for total, value in zip(
+            (self.total_loss, self.translation_loss, self.rotation_loss), sums, strict=True
+        ):
+            total.fill_(value)
+
     def get_averages(self, num_batches: int) -> tuple[float, float, float]:
         """Get average losses across all accumulated batches.
 
@@ -624,6 +635,9 @@ def train_epoch(
     style_augmentor: nn.Module = None,
     train_dataset=None,
     scheduler=None,
+    start_batch: int = 0,
+    loss_sums: list[float] | None = None,
+    after_batch=None,
 ) -> tuple[float, float, float]:
     """
     Training loop with simplified interface using configuration objects.
@@ -642,6 +656,11 @@ def train_epoch(
         style_augmentor: StyleAugmentor for neural style transfer
         train_dataset: Training dataset for finalizing style-augmented images
         scheduler: Learning rate scheduler for per-iteration stepping
+        start_batch: Batches of this epoch already done (resume inside an epoch); train_loader must
+            then yield only the remaining ones, while len(train_loader) stays the whole epoch
+        loss_sums: The loss sums of those batches, as given to after_batch
+        after_batch: Called after every step as after_batch(batches_done, get_loss_sums), where
+            get_loss_sums() returns the loss sums of the epoch so far (list of floats)
 
     Returns:
         tuple[float, float, float]: Total loss, translation loss, rotation loss
@@ -655,11 +674,18 @@ def train_epoch(
     progress_tracker.setup_progress_bar(total_batches)
 
     # Use global iteration counter from config
-    current_iteration = config.global_iteration_start
+    current_iteration = config.global_iteration_start + start_batch
     is_6d_rotation_loss = config.rotation_loss_type and "6d" in config.rotation_loss_type
     dense_sums = torch.zeros(3, device=device)  # M18: summed mask BCE, XYZ L1, M18.8 consistency
+    if start_batch:
+        progress_tracker.pbar.update(start_batch)
+        loss_accumulator.load_sums(loss_sums[:3])
+        dense_sums += torch.tensor(loss_sums[3:], device=device)
 
-    for batch_idx, batch in enumerate(train_loader):
+    def get_loss_sums() -> list[float]:
+        return loss_accumulator.sums() + dense_sums.tolist()
+
+    for batch_idx, batch in enumerate(train_loader, start=start_batch):
         batch = unpack_batch(batch)
         images, translations, rotations, bboxes = (
             batch["images"],
@@ -789,6 +815,9 @@ def train_epoch(
 
         # Update progress and loss display every 10 batches
         progress_tracker.update_losses(total_loss, loss_translation, loss_rotation, batch_idx)
+
+        if after_batch is not None:
+            after_batch(batch_idx + 1, get_loss_sums)
 
     progress_tracker.close()
 

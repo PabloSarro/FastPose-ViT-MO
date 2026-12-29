@@ -173,6 +173,7 @@ if [[ ! -e $out/TRAINED ]]; then
         --scheduler cosineannealingwarmrestarts --num_workers "${NUM_WORKERS:-14}" --merge_outputs --no_mlp \
         --bbox_crop_percent 10 --depth_mode "$DEPTH" --translation_loss relative_translation \
         --log_dir "$out/" --model_save_path "$out/model.pth" --resume auto \
+        --checkpoint_minutes "${CHECKPOINT_MINUTES:-10}" \
         --object_conditioning "$COND" --symmetric_rotation_loss --bop_pixel_aug domain_gap \
         --translation_loss_weight 2 --bop_occlusion_aug \
         --dense_heads --dense_size "$DENSE" --mask_loss_weight "$MASK_W" --xyz_loss_weight "$XYZ_W" \

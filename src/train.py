@@ -804,6 +804,7 @@ def train(
     # Initialize global iteration counter for proper learning rate scheduling
     global_iteration = 0
     start_epoch = 0
+    mid_epoch = None  # position inside start_epoch, from a --checkpoint_minutes checkpoint
 
     # Resume from a checkpoint (e.g. after the cluster restarted the job)
     checkpoint_path = args.checkpoint_path or os.path.join(args.log_dir, "last.pt")
@@ -823,6 +824,17 @@ def train(
         )
         start_epoch = checkpoint["epoch"] + 1
         global_iteration = checkpoint["global_iteration"]
+        mid_epoch = checkpoint.get("mid_epoch")
+        if mid_epoch is not None and (
+            not isinstance(train_sampler, ObjectBalancedSampler)
+            or mid_epoch["rank_batch_size"] != rank_batch_size
+            or mid_epoch["batches_per_epoch"] != batches_per_epoch
+            or len(mid_epoch["loss_sums"]) != dist_info.world_size
+        ):
+            raise ValueError(
+                "The checkpoint was saved inside an epoch: resume with the same number of GPUs, "
+                "batch size and --bop_epoch_samples"
+            )
         best_val_loss = checkpoint["best_val_loss"]
         # Absent before M5: the val-loss selection score is then -best_val_loss
         best_score = checkpoint.get(
@@ -832,7 +844,7 @@ def train(
         changed = {
             k: (v, vars(args).get(k))
             for k, v in checkpoint["args"].items()
-            if k not in ("resume", "checkpoint_path") and vars(args).get(k) != v
+            if k not in ("resume", "checkpoint_path", "checkpoint_minutes") and vars(args).get(k) != v
         }
         if changed:
             logger.warning(f"Arguments differ from the checkpoint (saved, now): {changed}")
@@ -843,6 +855,12 @@ def train(
         logger.info(
             f"Resumed from {resume_path}: {start_epoch} epoch(s) done, global iteration "
             f"{global_iteration}, best validation loss {best_val_loss:.4f}"
+            + (
+                f"; continuing epoch {start_epoch + 1} after batch {mid_epoch['batches']}"
+                f"/{batches_per_epoch}"
+                if mid_epoch is not None
+                else ""
+            )
         )
         if start_epoch >= args.epochs:
             logger.info(f"Nothing left to train ({args.epochs} epochs)")
@@ -857,9 +875,66 @@ def train(
             for a in (train_dataset.xyz_centre, train_dataset.xyz_half)
         )
 
+    def training_state(epochs_done: int, rng_states: list, mid_epoch: dict | None = None) -> dict:
+        """Everything needed to resume; mid_epoch = position inside the epoch after epochs_done."""
+        return {
+            "model": unwrap_model(model).state_dict(),
+            "optimizer": optimizer.state_dict(),
+            "scheduler": scheduler.state_dict() if scheduler is not None else None,
+            "scaler": scaler.state_dict() if scaler is not None else None,
+            "epoch": epochs_done - 1,
+            "global_iteration": global_iteration,  # at the end of the last whole epoch
+            "best_val_loss": best_val_loss,
+            "best_score": best_score,
+            "rng": rng_states[0],
+            "rng_ranks": rng_states,
+            "mid_epoch": mid_epoch,
+            "args": vars(args),
+        }
+
+    save_inside_epochs = args.checkpoint_minutes > 0
+    if save_inside_epochs and not isinstance(train_sampler, ObjectBalancedSampler):
+        logger.warning("--checkpoint_minutes needs --bop_epoch_samples: saving after each epoch only")
+        save_inside_epochs = False
+    last_save = time.time()
+
+    def save_inside_epoch(batches_done: int, get_loss_sums) -> None:
+        """after_batch of train_epoch: save if --checkpoint_minutes have passed."""
+        nonlocal last_save
+        # The ranks must take part together: rank 0's clock decides, asked every 50 batches
+        if batches_done % 50 or batches_done >= batches_per_epoch:
+            return
+        due = time.time() - last_save >= 60 * args.checkpoint_minutes
+        if not all_gather_object(due, dist_info)[0]:
+            return
+        rng_states = all_gather_object(get_rng_state(), dist_info)
+        position = {
+            "batches": batches_done,
+            "batches_per_epoch": batches_per_epoch,
+            "rank_batch_size": rank_batch_size,
+            "loss_sums": all_gather_object(get_loss_sums(), dist_info),  # one list per rank
+        }
+        if dist_info.is_main:
+            try:
+                save_checkpoint(checkpoint_path, training_state(epoch, rng_states, position))
+                logger.info(
+                    f"Checkpoint saved inside epoch {epoch + 1} "
+                    f"(batch {batches_done}/{batches_per_epoch})"
+                )
+            except (OSError, RuntimeError) as e:  # e.g. storage full: the previous one is intact
+                logger.warning(f"Checkpoint inside epoch {epoch + 1} not saved: {e}")
+        last_save = time.time()
+
     # Training loop
     for epoch in range(start_epoch, args.epochs):
-        if train_sampler is not None:
+        start_batch, loss_sums = 0, None
+        if mid_epoch is not None:  # only the first epoch after a resume
+            start_batch = mid_epoch["batches"]
+            loss_sums = mid_epoch["loss_sums"][dist_info.rank]
+            mid_epoch = None
+        if isinstance(train_sampler, ObjectBalancedSampler):
+            train_sampler.set_epoch(epoch, skip=start_batch * rank_batch_size)
+        elif train_sampler is not None:
             train_sampler.set_epoch(epoch)
         # Train and validate
         # Create training configuration
@@ -907,6 +982,9 @@ def train(
             style_augmentor=style_augmentor,
             train_dataset=train_dataset,
             scheduler=scheduler if args.optimizer != "muon" else None,
+            start_batch=start_batch,
+            loss_sums=loss_sums,
+            after_batch=save_inside_epoch if save_inside_epochs else None,
         )
         train_seconds = time.time() - train_start
         if dist_info.enabled:
@@ -1007,7 +1085,7 @@ def train(
                 f"Val Metrics: Trans: {val_metrics['translation_metric_mean']:.4f}, Rot: {val_metrics['rotation_metric_mean']:.4f}, Rel Trans: {val_metrics['relative_translation_metric_mean']:.4f}, SPEED Score: {val_metrics['relative_total_metric']:.4f}\n"
                 f"Learning Rate: {current_lr_display}\n"
                 f"Train time: {train_seconds:.1f} s, "
-                f"{batches_per_epoch * args.batch_size / train_seconds:.1f} samples/s"
+                f"{(batches_per_epoch - start_batch) * args.batch_size / train_seconds:.1f} samples/s"
                 + (f" on {dist_info.world_size} GPUs" if dist_info.enabled else "")
             )
             if "bop" in val_metrics:
@@ -1041,23 +1119,9 @@ def train(
                     logger.info(f"New best model saved to {args.model_save_path} with {what}")
 
             # Save the training state to resume from (every epoch, overwritten atomically)
-            save_checkpoint(
-                checkpoint_path,
-                {
-                    "model": unwrap_model(model).state_dict(),
-                    "optimizer": optimizer.state_dict(),
-                    "scheduler": scheduler.state_dict() if scheduler is not None else None,
-                    "scaler": scaler.state_dict() if scaler is not None else None,
-                    "epoch": epoch,
-                    "global_iteration": global_iteration,
-                    "best_val_loss": best_val_loss,
-                    "best_score": best_score,
-                    "rng": rng_states[0],
-                "rng_ranks": rng_states,
-                    "args": vars(args),
-                },
-            )
+            save_checkpoint(checkpoint_path, training_state(epoch + 1, rng_states))
             logger.info(f"Checkpoint saved to {checkpoint_path} (epoch {epoch + 1})")
+        last_save = time.time()
         barrier(dist_info)  # DDP: wait for rank 0's validation and checkpoint
 
     if dist_info.enabled:

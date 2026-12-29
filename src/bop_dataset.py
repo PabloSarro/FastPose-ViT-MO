@@ -218,10 +218,16 @@ class ObjectBalancedSampler(Sampler):
         self.n_objects = len(objects)
         self.seed = seed
         self.epoch = 0
+        self.skip = 0
         self.rank, self.world_size = rank, world_size
 
-    def set_epoch(self, epoch: int) -> None:
+    def set_epoch(self, epoch: int, skip: int = 0) -> None:
+        """Choose the epoch; skip = samples of this rank already seen (resume inside an epoch).
+
+        len() stays the length of the whole epoch, so schedules that count batches are unchanged.
+        """
         self.epoch = epoch
+        self.skip = skip
 
     def __len__(self) -> int:
         """Samples of this rank per epoch (all of them with world size 1)."""
@@ -243,7 +249,7 @@ class ObjectBalancedSampler(Sampler):
     def __iter__(self):
         idx = np.concatenate([self._draw(g, rows) for g, rows in enumerate(self.groups)])
         np.random.default_rng((self.seed, 0, self.epoch)).shuffle(idx)
-        return iter(shard(idx.tolist(), self.rank, self.world_size))
+        return iter(shard(idx.tolist(), self.rank, self.world_size)[self.skip :])
 
 
 def default_bop_root() -> str:
